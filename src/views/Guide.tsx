@@ -18,7 +18,7 @@ import { useDarkModeContext } from '../hooks/DarkModeContext';
 // ============================================
 
 const IconUser = () => (
-  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -29,7 +29,7 @@ const IconUser = () => (
 );
 
 const IconBuilding = () => (
-  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -40,7 +40,7 @@ const IconBuilding = () => (
 );
 
 const IconCaja = () => (
-  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -51,7 +51,7 @@ const IconCaja = () => (
 );
 
 const IconBps = () => (
-  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -62,7 +62,7 @@ const IconBps = () => (
 );
 
 const IconChart = () => (
-  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -73,7 +73,7 @@ const IconChart = () => (
 );
 
 const IconCalculator = () => (
-  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -84,7 +84,7 @@ const IconCalculator = () => (
 );
 
 const IconLightbulb = () => (
-  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -95,7 +95,7 @@ const IconLightbulb = () => (
 );
 
 const IconWarning = () => (
-  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -106,7 +106,7 @@ const IconWarning = () => (
 );
 
 const IconCompare = () => (
-  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -193,7 +193,7 @@ function renderDimensions(
       label: 'Tributación',
       value: dims.tributacion,
       icon: (
-        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -207,7 +207,7 @@ function renderDimensions(
       label: 'Costos',
       value: dims.costos,
       icon: (
-        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -221,7 +221,7 @@ function renderDimensions(
       label: 'Salud / Cobertura Médica',
       value: dims.salud,
       icon: (
-        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -235,7 +235,7 @@ function renderDimensions(
       label: 'Jubilación',
       value: dims.jubilacion,
       icon: (
-        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -249,7 +249,7 @@ function renderDimensions(
       label: 'Riesgo',
       value: dims.riesgo,
       icon: (
-        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -263,7 +263,7 @@ function renderDimensions(
       label: 'Escalabilidad',
       value: dims.escalabilidad,
       icon: (
-        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
         </svg>
       ),
@@ -272,7 +272,7 @@ function renderDimensions(
       label: 'Optimización Fiscal',
       value: dims.optimizacionFiscal,
       icon: (
-        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -288,12 +288,12 @@ function renderDimensions(
     <div className="space-y-4">
       {items.map((item) => (
         <div key={item.label} className={`p-3 rounded-lg ${darkMode ? 'bg-gray-700/30' : 'bg-gray-50'}`}>
-          <h5
+          <h4
             className={`font-semibold text-sm mb-1 flex items-center gap-1.5 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}
           >
             <span className="text-accent">{item.icon}</span>
             <span>{item.label}</span>
-          </h5>
+          </h4>
           <p className={`text-sm leading-relaxed ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{item.value}</p>
         </div>
       ))}
@@ -305,8 +305,8 @@ function renderProsCons(pros: string[], cons: string[], darkMode: boolean) {
   return (
     <div className="grid sm:grid-cols-2 gap-4 mt-4">
       <div>
-        <h5 className={`font-semibold text-sm mb-2 flex items-center gap-1.5 text-green-600 dark:text-green-400`}>
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <h4 className={`font-semibold text-sm mb-2 flex items-center gap-1.5 text-green-600 dark:text-green-400`}>
+          <svg aria-hidden="true" className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -315,7 +315,7 @@ function renderProsCons(pros: string[], cons: string[], darkMode: boolean) {
             />
           </svg>
           Ventajas
-        </h5>
+        </h4>
         <ul className="space-y-1">
           {pros.map((pro, i) => (
             <li key={i} className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'} flex items-start gap-1`}>
@@ -326,8 +326,8 @@ function renderProsCons(pros: string[], cons: string[], darkMode: boolean) {
         </ul>
       </div>
       <div>
-        <h5 className={`font-semibold text-sm mb-2 flex items-center gap-1.5 text-red-500 dark:text-red-400`}>
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <h4 className={`font-semibold text-sm mb-2 flex items-center gap-1.5 text-red-500 dark:text-red-400`}>
+          <svg aria-hidden="true" className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -336,7 +336,7 @@ function renderProsCons(pros: string[], cons: string[], darkMode: boolean) {
             />
           </svg>
           Desventajas
-        </h5>
+        </h4>
         <ul className="space-y-1">
           {cons.map((con, i) => (
             <li key={i} className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'} flex items-start gap-1`}>
@@ -378,10 +378,11 @@ export default function Guide() {
     <div className={`max-w-5xl mx-auto ${textClass}`}>
       {/* Header */}
       <div className="text-center mb-10">
-        <h2 className={`text-4xl font-bold mb-4 ${headingClass}`}>Guía del Contractor IT</h2>
+        <h1 className={`text-4xl font-bold mb-4 ${headingClass}`}>Guía del Contractor IT</h1>
         <p className="text-lg max-w-2xl mx-auto">
-          Todo lo que necesitás saber sobre <span className="text-primary-500 font-semibold">impuestos y regímenes</span>{' '}
-          para trabajar como independiente en Uruguay.
+          Todo lo que necesitás saber sobre{' '}
+          <span className="text-primary-500 font-semibold">impuestos y regímenes</span> para trabajar como independiente
+          en Uruguay.
         </p>
         <p className="text-sm mt-2 opacity-70">Clickeá en cada sección para expandir</p>
       </div>
@@ -390,16 +391,19 @@ export default function Guide() {
       <div className="space-y-8">
         {categories.map((category) => (
           <div key={category.id} className="mb-8">
-            <h3 className={`text-2xl font-bold mb-4 ${headingClass} flex items-center gap-2`}>
+            <h2 className={`text-2xl font-bold mb-4 ${headingClass} flex items-center gap-2`}>
               <span className="text-accent">{category.icon}</span>
               <span>{category.title}</span>
-            </h3>
+            </h2>
 
             <div className="space-y-3">
               {/* Intro Card (special rendering) */}
               {category.id === 'intro' && (
                 <div className={`rounded-xl border transition-all duration-200 ${cardClass}`}>
                   <button
+                    type="button"
+                    aria-expanded={expandedSection === 'intro-card'}
+                    aria-controls="guide-intro-card"
                     onClick={() => handleToggleSection('intro-card')}
                     className="w-full text-left px-6 py-4 flex items-center justify-between"
                   >
@@ -410,6 +414,7 @@ export default function Guide() {
                       <span className={`font-semibold text-lg ${headingClass}`}>¿Qué es un Contractor IT?</span>
                     </div>
                     <svg
+                      aria-hidden="true"
                       className={`w-5 h-5 transform transition-transform ${expandedSection === 'intro-card' ? 'rotate-180' : ''}`}
                       fill="none"
                       stroke="currentColor"
@@ -419,16 +424,14 @@ export default function Guide() {
                     </svg>
                   </button>
 
-                  {expandedSection === 'intro-card' && (
-                    <div className="px-6 pb-5 pt-0">
-                      <p className="leading-relaxed mb-4 whitespace-pre-line">{guideIntroContent}</p>
-                      <p
-                        className={`text-xs border-t pt-3 ${darkMode ? 'text-gray-500 border-gray-700' : 'text-gray-400 border-gray-200'}`}
-                      >
-                        Fuente: {guideIntroSource}
-                      </p>
-                    </div>
-                  )}
+                  <div id="guide-intro-card" hidden={expandedSection !== 'intro-card'} className="px-6 pb-5 pt-0">
+                    <p className="leading-relaxed mb-4 whitespace-pre-line">{guideIntroContent}</p>
+                    <p
+                      className={`text-xs border-t pt-3 ${darkMode ? 'text-gray-500 border-gray-700' : 'text-gray-400 border-gray-200'}`}
+                    >
+                      Fuente: {guideIntroSource}
+                    </p>
+                  </div>
                 </div>
               )}
 
@@ -440,6 +443,9 @@ export default function Guide() {
                     className={`rounded-xl border transition-all duration-200 ${cardClass}`}
                   >
                     <button
+                      type="button"
+                      aria-expanded={expandedSection === `structure-${sd.regime}`}
+                      aria-controls={`guide-structure-${sd.regime}`}
                       onClick={() => handleToggleSection(`structure-${sd.regime}`)}
                       className="w-full text-left px-6 py-4 flex items-center justify-between"
                     >
@@ -456,6 +462,7 @@ export default function Guide() {
                         <span className={`font-semibold text-lg ${headingClass}`}>{sd.name}</span>
                       </div>
                       <svg
+                        aria-hidden="true"
                         className={`w-5 h-5 transform transition-transform ${expandedSection === `structure-${sd.regime}` ? 'rotate-180' : ''}`}
                         fill="none"
                         stroke="currentColor"
@@ -465,19 +472,21 @@ export default function Guide() {
                       </svg>
                     </button>
 
-                    {expandedSection === `structure-${sd.regime}` && (
-                      <div className="px-6 pb-5 pt-0 space-y-4">
-                        <p className={`text-sm leading-relaxed ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                          {sd.description}
-                        </p>
+                    <div
+                      id={`guide-structure-${sd.regime}`}
+                      hidden={expandedSection !== `structure-${sd.regime}`}
+                      className="px-6 pb-5 pt-0 space-y-4"
+                    >
+                      <p className={`text-sm leading-relaxed ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                        {sd.description}
+                      </p>
 
-                        {/* 7 Dimensions */}
-                        {renderDimensions(sd.dimensions, darkMode)}
+                      {/* 7 Dimensions */}
+                      {renderDimensions(sd.dimensions, darkMode)}
 
-                        {/* Pros / Cons */}
-                        {renderProsCons(sd.pros, sd.cons, darkMode)}
-                      </div>
-                    )}
+                      {/* Pros / Cons */}
+                      {renderProsCons(sd.pros, sd.cons, darkMode)}
+                    </div>
                   </div>
                 ))}
 
@@ -501,13 +510,13 @@ export default function Guide() {
                   <div
                     className={`rounded-xl border p-6 ${darkMode ? 'bg-gray-800/50 border-gray-700' : 'bg-white border-gray-200'}`}
                   >
-                    <h4 className={`font-bold text-base mb-4 ${headingClass}`}>Uso según perfil</h4>
+                    <h3 className={`font-bold text-base mb-4 ${headingClass}`}>Uso según perfil</h3>
                     <div className="space-y-3">
                       {industryRecommendations.map((rec) => (
                         <div key={rec.level} className={`p-4 rounded-lg ${darkMode ? 'bg-gray-700/30' : 'bg-gray-50'}`}>
                           <div className="flex items-start justify-between gap-4">
                             <div>
-                              <h5 className={`font-semibold text-sm ${headingClass}`}>{rec.level}</h5>
+                              <h4 className={`font-semibold text-sm ${headingClass}`}>{rec.level}</h4>
                               <p className={`text-xs mt-0.5 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
                                 {rec.description}
                               </p>
@@ -528,7 +537,7 @@ export default function Guide() {
                   <div
                     className={`rounded-xl border p-6 ${darkMode ? 'bg-gray-800/50 border-gray-700' : 'bg-white border-gray-200'}`}
                   >
-                    <h4 className={`font-bold text-base mb-4 ${headingClass}`}>Regla práctica según ingreso (2026)</h4>
+                    <h3 className={`font-bold text-base mb-4 ${headingClass}`}>Regla práctica según ingreso (2026)</h3>
                     <div className="overflow-x-auto">
                       <table
                         className={`w-full text-sm border-collapse ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}
@@ -577,10 +586,10 @@ export default function Guide() {
                       key={caveat.id}
                       className={`rounded-xl border-l-4 border-yellow-500 p-6 ${darkMode ? 'bg-yellow-900/20 border-gray-700' : 'bg-yellow-50 border-gray-200'}`}
                     >
-                      <h4 className={`font-bold text-sm mb-2 flex items-center gap-2 ${headingClass}`}>
+                      <h3 className={`font-bold text-sm mb-2 flex items-center gap-2 ${headingClass}`}>
                         <IconWarning />
                         {caveat.title}
-                      </h4>
+                      </h3>
                       <p className={`text-sm leading-relaxed ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
                         {caveat.content}
                       </p>
@@ -600,6 +609,9 @@ export default function Guide() {
                   .map((section) => (
                     <div key={section.id} className={`rounded-xl border transition-all duration-200 ${cardClass}`}>
                       <button
+                        type="button"
+                        aria-expanded={expandedSection === section.id}
+                        aria-controls={`guide-${section.id}`}
                         onClick={() => handleToggleSection(section.id)}
                         className="w-full text-left px-6 py-4 flex items-center justify-between"
                       >
@@ -610,6 +622,7 @@ export default function Guide() {
                           <span className={`font-semibold text-lg ${headingClass}`}>{section.title}</span>
                         </div>
                         <svg
+                          aria-hidden="true"
                           className={`w-5 h-5 transform transition-transform ${expandedSection === section.id ? 'rotate-180' : ''}`}
                           fill="none"
                           stroke="currentColor"
@@ -619,16 +632,18 @@ export default function Guide() {
                         </svg>
                       </button>
 
-                      {expandedSection === section.id && (
-                        <div className="px-6 pb-5 pt-0">
-                          <p className="leading-relaxed mb-4 whitespace-pre-line">{section.content}</p>
-                          <p
-                            className={`text-xs border-t pt-3 ${darkMode ? 'text-gray-500 border-gray-700' : 'text-gray-400 border-gray-200'}`}
-                          >
-                            Fuente: {section.source}
-                          </p>
-                        </div>
-                      )}
+                      <div
+                        id={`guide-${section.id}`}
+                        hidden={expandedSection !== section.id}
+                        className="px-6 pb-5 pt-0"
+                      >
+                        <p className="leading-relaxed mb-4 whitespace-pre-line">{section.content}</p>
+                        <p
+                          className={`text-xs border-t pt-3 ${darkMode ? 'text-gray-500 border-gray-700' : 'text-gray-400 border-gray-200'}`}
+                        >
+                          Fuente: {section.source}
+                        </p>
+                      </div>
                     </div>
                   ))}
             </div>
@@ -640,10 +655,10 @@ export default function Guide() {
       <div
         className={`mt-10 p-6 rounded-xl border-l-4 border-yellow-500 ${darkMode ? 'bg-yellow-900/20' : 'bg-yellow-50'}`}
       >
-        <h4 className={`font-semibold mb-2 flex items-center gap-2 ${headingClass}`}>
+        <h3 className={`font-semibold mb-2 flex items-center gap-2 ${headingClass}`}>
           <IconWarning />
           Nota Importante
-        </h4>
+        </h3>
         <p className="text-sm">
           Esta guía es solo informativa y no sustituye el asesoramiento fiscal profesional. Los valores y reglas pueden
           cambiar. Consultá siempre con un contador habilitado.

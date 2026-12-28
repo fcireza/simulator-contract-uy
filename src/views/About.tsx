@@ -3,7 +3,7 @@ import { useDarkModeContext } from '../hooks/DarkModeContext';
 const features = [
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -17,7 +17,7 @@ const features = [
   },
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -31,7 +31,7 @@ const features = [
   },
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -45,7 +45,7 @@ const features = [
   },
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -59,7 +59,7 @@ const features = [
   },
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -73,7 +73,7 @@ const features = [
   },
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -87,7 +87,7 @@ const features = [
   },
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -101,7 +101,7 @@ const features = [
   },
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -126,7 +126,7 @@ export default function About() {
     <div className={`max-w-5xl mx-auto ${textClass}`}>
       {/* Header */}
       <div className="text-center mb-12">
-        <h2 className={`text-4xl font-bold mb-4 ${headingClass}`}>Acerca del Simulador</h2>
+        <h1 className={`text-4xl font-bold mb-4 ${headingClass}`}>Acerca del Simulador</h1>
         <p className="text-lg max-w-2xl mx-auto">
           Una herramienta gratuita para{' '}
           <span className={`font-semibold ${accentClass}`}>contractors IT en Uruguay</span> que ayuda a calcular el
@@ -136,8 +136,14 @@ export default function About() {
 
       {/* Mission Section - Moved to first place */}
       <div className={`p-8 rounded-xl ${cardClass} mb-8`}>
-        <h3 className={`text-xl font-bold mb-4 ${headingClass}`}>
-          <svg className="w-6 h-6 inline mr-2 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <h2 className={`text-xl font-bold mb-4 ${headingClass}`}>
+          <svg
+            aria-hidden="true"
+            className="w-6 h-6 inline mr-2 text-accent"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -153,7 +159,7 @@ export default function About() {
             <circle cx="12" cy="12" r="2" fill="currentColor" />
           </svg>
           Nuestro Objetivo
-        </h3>
+        </h2>
         <p className="mb-4">
           Este simulador nació de la necesidad de muchos desarrolladores y profesionales IT en Uruguay que trabajan como
           independientes (contractors) para empresas del exterior.
@@ -173,7 +179,7 @@ export default function About() {
             className={`p-5 rounded-xl border ${cardClass} transition-all hover:scale-[1.02] duration-200`}
           >
             <div className={`mb-3 ${accentClass}`}>{feature.icon}</div>
-            <h3 className={`text-base font-semibold mb-2 ${headingClass}`}>{feature.title}</h3>
+            <h2 className={`text-base font-semibold mb-2 ${headingClass}`}>{feature.title}</h2>
             <p className="text-sm">{feature.description}</p>
           </div>
         ))}
@@ -181,8 +187,14 @@ export default function About() {
 
       {/* Disclaimer */}
       <div className={`p-6 rounded-xl border-l-4 border-yellow-500 ${darkMode ? 'bg-yellow-900/20' : 'bg-yellow-50'}`}>
-        <h4 className={`font-semibold mb-2 ${headingClass}`}>
-          <svg className="w-6 h-6 inline mr-2 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <h2 className={`font-semibold mb-2 ${headingClass}`}>
+          <svg
+            aria-hidden="true"
+            className="w-6 h-6 inline mr-2 text-yellow-500"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -191,7 +203,7 @@ export default function About() {
             />
           </svg>
           Disclaimer Importante
-        </h4>
+        </h2>
         <p className="text-sm">
           Este simulador es una <span className="font-medium">herramienta informativa</span> y NO sustituye el
           asesoramiento fiscal profesional. Los cálculos son aproximados (precisión estimada ±10%) y pueden variar según

@@ -1,21 +1,12 @@
 import Logo from '../ui/Logo';
 import { useDarkModeContext } from '../../hooks/DarkModeContext';
+import Link from '../../routing/Link';
 
-interface FooterProps {
-  onNavigate?: (tab: 'simulator' | 'guide' | 'about') => void;
-}
-
-export default function Footer({ onNavigate }: FooterProps) {
+export default function Footer() {
   const { darkMode } = useDarkModeContext();
   const textClass = darkMode ? 'text-gray-300' : 'text-gray-700';
   const linkClass = darkMode ? 'hover:text-white transition-colors' : 'hover:text-primary-600 transition-colors';
   const currentYear = new Date().getFullYear();
-
-  const handleNavigate = (tab: 'simulator' | 'guide' | 'about') => {
-    if (onNavigate) {
-      onNavigate(tab);
-    }
-  };
 
   return (
     <footer
@@ -26,22 +17,22 @@ export default function Footer({ onNavigate }: FooterProps) {
         <div className="flex flex-col items-center py-4 sm:flex-row sm:justify-between sm:items-start gap-4">
           {/* Column 1: Logo */}
           <div className="text-center sm:text-left order-1">
-            <Logo onClick={() => handleNavigate('simulator')} size="lg" />
+            <Logo size="lg" />
           </div>
 
           {/* Column 2: Quick Links */}
           <div className="text-center sm:text-left order-2">
             <div className="flex flex-col items-center sm:items-start gap-1">
               <p className="font-bold">Enlaces Rápidos</p>
-              <button onClick={() => handleNavigate('simulator')} className={`${linkClass} text-sm text-left`}>
+              <Link to="/" className={`${linkClass} text-sm text-left`}>
                 Simulador
-              </button>
-              <button onClick={() => handleNavigate('guide')} className={`${linkClass} text-sm text-left`}>
-                Guia Contractor
-              </button>
-              <button onClick={() => handleNavigate('about')} className={`${linkClass} text-sm text-left`}>
-                About
-              </button>
+              </Link>
+              <Link to="/guia" className={`${linkClass} text-sm text-left`}>
+                Guía Contractor
+              </Link>
+              <Link to="/acerca" className={`${linkClass} text-sm text-left`}>
+                Acerca
+              </Link>
             </div>
           </div>
 
@@ -53,7 +44,7 @@ export default function Footer({ onNavigate }: FooterProps) {
             <p className={`text-sm font-medium ${textClass} mb-2`}>Sígueme en:</p>
             <div className="flex space-x-4">
               <a
-                href="https://github.com/fcireza/simulador-contract-uy"
+                href="https://github.com/fcireza/simulator-contract-uy"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}
@@ -90,7 +81,12 @@ export default function Footer({ onNavigate }: FooterProps) {
         <div className="border-t border-gray-200 dark:border-gray-700 pt-2 py-5 text-center text-gray-500 dark:text-gray-400 text-[0.85rem]">
           <p>
             &copy; {currentYear} Construido con{' '}
-            <svg className="w-4 h-4 inline mx-1 text-red-500" fill="currentColor" viewBox="0 0 24 24">
+            <svg
+              aria-hidden="true"
+              className="w-4 h-4 inline mx-1 text-red-500"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
             </svg>{' '}
             por
@@ -103,6 +99,7 @@ export default function Footer({ onNavigate }: FooterProps) {
             >
               fcireza |
               <svg
+                aria-hidden="true"
                 viewBox="0 0 24 24"
                 width="16"
                 height="16"

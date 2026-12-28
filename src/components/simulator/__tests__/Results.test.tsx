@@ -355,8 +355,8 @@ describe('Results — Guide modal', () => {
     expect(screen.queryByText('Guía de Impuestos 2026')).toBeNull();
   });
 
-  it('should dispatch navigate-to event from modal navigation', () => {
-    const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
+  it('should navigate to the guide from the modal', () => {
+    window.scrollTo = vi.fn();
     renderResults();
 
     const guideButtons = screen.getAllByText(/Ver guía completa de impuestos/);
@@ -366,11 +366,8 @@ describe('Results — Guide modal', () => {
     const modalNavButtons = screen.getAllByText(/Ver guía completa de impuestos/);
     fireEvent.click(modalNavButtons[1]);
 
-    expect(dispatchSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: 'navigate-to',
-      }),
-    );
+    expect(window.location.pathname).toBe('/guia');
+    window.history.replaceState(null, '', '/');
   });
 });
 

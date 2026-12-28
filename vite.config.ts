@@ -2,7 +2,9 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 
-export default defineConfig({
+export default defineConfig(({ isPreview }) => ({
+  // Preview must answer 404 for unknown paths, as Vercel does, instead of falling back to index.html.
+  appType: isPreview ? 'mpa' : 'spa',
   plugins: [react()],
   resolve: {
     alias: {
@@ -19,4 +21,4 @@ export default defineConfig({
     '.trycloudflare.com'
   ]
   }
-})
+}))

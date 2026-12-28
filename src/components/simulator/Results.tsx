@@ -5,6 +5,7 @@ import { useDeviceDetect } from '../../hooks/useDeviceDetect';
 import { formatUyu, formatUsd } from '../../utils/format';
 import { useDarkModeContext } from '../../hooks/DarkModeContext';
 import { DEFAULT_BPC_2026 } from '../../utils/taxCalculator';
+import { navigate } from '../../routing/router';
 
 interface InlineTooltipProps {
   term: string;
@@ -456,7 +457,7 @@ export default function Results({
               type="button"
               onClick={() => {
                 setInfoModalOpen(false);
-                window.dispatchEvent(new CustomEvent('navigate-to', { detail: { tab: 'guide' } }));
+                navigate('/guia');
               }}
               className={'w-full mt-4 py-3 px-4 rounded-lg font-medium ' + navBtnClass}
             >
