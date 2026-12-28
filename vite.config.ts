@@ -14,11 +14,7 @@ export default defineConfig(({ isPreview }) => ({
   test: {
     environment: 'jsdom',
     globals: true,
+    // Node 25+ ships its own localStorage, which hides the jsdom one
+    execArgv: Number(process.versions.node.split('.')[0]) >= 25 ? ['--no-experimental-webstorage'] : [],
   },
-  server: {
-  host: '0.0.0.0',
-  allowedHosts: [
-    '.trycloudflare.com'
-  ]
-  }
 }))
