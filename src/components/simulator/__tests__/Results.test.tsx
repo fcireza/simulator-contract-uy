@@ -93,8 +93,8 @@ describe('Results — Highlight card', () => {
   it('should show net income as primary in normal mode', () => {
     renderResults({ netIncomeUyu: 75000, netIncomeUsd: 1875 });
 
-    // Primary (USD mode): net in USD — formatUsd(1875) = 'US$ 1,875'
-    expect(screen.getByText(/US\$ 1,875/)).toBeTruthy();
+    // Primary (USD mode): net in USD — formatUsd(1875) = 'US$ 1.875'
+    expect(screen.getByText(/US\$ 1\.875/)).toBeTruthy();
     // Secondary: net in UYU — formatUyu(75000) = '$75.000 UYU'
     expect(screen.getByText(/\$75\.000 UYU/)).toBeTruthy();
   });
@@ -102,8 +102,8 @@ describe('Results — Highlight card', () => {
   it('should show gross income as primary in reverse mode', () => {
     renderResults({ mode: 'reverse', grossIncomeUyu: 130000, grossIncomeUsd: 3250, netIncomeUyu: 75000 });
 
-    // 'US$ 3,250' appears in the highlight card (context header no longer shows amount)
-    const usdElements = screen.getAllByText(/US\$ 3,250/);
+    // 'US$ 3.250' appears in the highlight card (context header no longer shows amount)
+    const usdElements = screen.getAllByText(/US\$ 3\.250/);
     expect(usdElements.length).toBe(1);
     // Secondary: gross in UYU — formatUyu(130000) = '$130.000 UYU'
     expect(screen.getByText(/\$130\.000 UYU/)).toBeTruthy();
@@ -125,8 +125,8 @@ describe('Results — Highlight card', () => {
     // netIncomeUyu 75000 / grossIncomeUyu 100000 = 75%
     renderResults();
 
-    // "75.0%" appears both in the highlight card and in the breakdown legend
-    const pctElements = screen.getAllByText('75.0%');
+    // "75,0%" appears both in the highlight card and in the breakdown legend
+    const pctElements = screen.getAllByText('75,0%');
     expect(pctElements.length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/del bruto queda en tu bolsillo/)).toBeTruthy();
   });
@@ -147,7 +147,7 @@ describe('Results — Currency emphasis', () => {
   it('should render both USD and UYU amounts', () => {
     renderResults({ currency: 'USD', netIncomeUsd: 1875, netIncomeUyu: 75000 });
 
-    expect(screen.getByText(/US\$ 1,875/)).toBeTruthy();
+    expect(screen.getByText(/US\$ 1\.875/)).toBeTruthy();
     // formatUyu(75000) = '$75.000 UYU'
     expect(screen.getByText(/\$75\.000 UYU/)).toBeTruthy();
   });
@@ -159,8 +159,8 @@ describe('Results — Currency emphasis', () => {
     const uyuEl = screen.getByText(/\$75\.000 UYU/);
     expect(uyuEl.className).toContain('text-4xl');
 
-    // formatUsd(1875) = 'US$ 1,875' — secondary (text-lg)
-    const usdEl = screen.getByText(/US\$ 1,875/);
+    // formatUsd(1875) = 'US$ 1.875' — secondary (text-lg)
+    const usdEl = screen.getByText(/US\$ 1\.875/);
     expect(usdEl.className).toContain('text-lg');
   });
 });
@@ -180,13 +180,13 @@ describe('Results — Breakdown bar', () => {
     renderResults({ netIncomeUyu: 75000, grossIncomeUyu: 100000 });
 
     // netPercent = 75000/100000 * 100 = 75%
-    // Rendered as <strong>75.0%</strong> inside the "Neto" span
+    // Rendered as <strong>75,0%</strong> inside the "Neto" span
     const netoElements = screen.getAllByText(/Neto/);
     // "Neto" appears in the legend text, and "Ingreso Neto Estimado" in the highlight
     expect(netoElements.length).toBeGreaterThanOrEqual(1);
 
-    // "75.0%" appears in both highlight card and breakdown bar
-    const pctElements = screen.getAllByText('75.0%');
+    // "75,0%" appears in both highlight card and breakdown bar
+    const pctElements = screen.getAllByText('75,0%');
     expect(pctElements.length).toBeGreaterThanOrEqual(1);
   });
 
@@ -246,11 +246,11 @@ describe('Results — Effective tax rate', () => {
 
   it('should render effective tax rate when present', () => {
     renderResults({
-      taxData: { ...defaultTaxData, effectiveTaxRate: 25.0 },
+      taxData: { ...defaultTaxData, effectiveTaxRate: 23.4 },
     });
 
     expect(screen.getByText('Tasa Efectiva Total')).toBeTruthy();
-    expect(screen.getByText('25%')).toBeTruthy();
+    expect(screen.getByText('23,4%')).toBeTruthy();
   });
 
   it('should not render effective tax rate when absent', () => {
@@ -304,7 +304,7 @@ describe('Results — Tax breakdown toggle', () => {
 
     fireEvent.click(screen.getByText('Ver desglose detallado'));
 
-    expect(screen.getByText('Desglose de Impuestos (USD)')).toBeTruthy();
+    expect(screen.getByText('Desglose de Impuestos (UYU)')).toBeTruthy();
   });
 
   it('should show breakdown with correct currency label', () => {

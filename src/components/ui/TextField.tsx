@@ -55,7 +55,7 @@ export default function TextField({
         placeholder={placeholder}
       />
       {error && (
-        <p id={errorId} className="text-red-500 text-xs mt-1">
+        <p id={errorId} className="text-red-700 dark:text-red-300 text-xs mt-1">
           {error}
         </p>
       )}

@@ -23,9 +23,9 @@ export default function ServicesBreakdown({
   return (
     <AccordionLine label="Gastos mensuales" value={total} darkMode={darkMode}>
       {rows.map(({ label, value }) => (
-        <div key={label} className={`flex justify-between text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+        <div key={label} className={`flex justify-between text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
           <span>{label}</span>
-          <span className="text-red-400">-{formatUyu(value)}</span>
+          <span className="text-red-700 dark:text-red-300">-{formatUyu(value)}</span>
         </div>
       ))}
     </AccordionLine>

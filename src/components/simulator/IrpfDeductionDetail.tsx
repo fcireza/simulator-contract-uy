@@ -8,7 +8,7 @@ interface IrpfDeductionDetailProps {
 }
 
 export default function IrpfDeductionDetail({ data, darkMode }: IrpfDeductionDetailProps) {
-  const textClass = darkMode ? 'text-gray-400' : 'text-gray-500';
+  const textClass = darkMode ? 'text-gray-300' : 'text-gray-600';
   const row = (label: string, value?: string) => (
     <div data-line className={`flex justify-between gap-2 text-sm ${textClass}`}>
       <span>{label}</span>

@@ -30,6 +30,9 @@ export const FONASA = {
   minimumCpeShare: 0.75,
 };
 
+/** Monthly FONASA minimum when there is no other coverage */
+export const FONASA_MINIMUM = Math.round(FONASA.minimumCpeShare * CPE_VALUE);
+
 /** BPS 2026 Industria y Comercio table, fixed amounts for a SAS administrator */
 export const SAS_FONASA_AMOUNTS = {
   base: 4239,

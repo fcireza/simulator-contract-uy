@@ -10,6 +10,7 @@ import {
   DEFAULT_CAJA_CATEGORY,
   DIVIDEND_TAX_RATE,
   FONASA,
+  FONASA_MINIMUM,
   IRAE_RATE,
   IRPF_BRACKETS,
   IRPF_DEDUCTIONS,
@@ -81,7 +82,6 @@ const retirement = (input: Partial<TaxCalculationInput>) => pesos(example(1, inp
 const unipersonalRetirement = retirement({});
 const sasRetirement = retirement({ regime: 'sas-sin-caja' });
 const caja = pesos(example(1, { regime: 'sas-con-caja' }).cajaProfesional);
-export const FONASA_MINIMUM = example(1).fonasaAmount!;
 
 const notionalShare = percent(NOTIONAL_INCOME_SHARE);
 const retirementText = `${percent(BPS.retirementRate)} + ${percent(BPS.frlRate)} FRL`;

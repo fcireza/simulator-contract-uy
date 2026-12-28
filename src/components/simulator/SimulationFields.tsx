@@ -51,13 +51,13 @@ export default function SimulationFields({
         type="button"
         onClick={onClear}
         className={`w-full text-sm py-1 rounded-lg transition-colors ${
-          darkMode ? 'text-gray-500 hover:text-gray-300' : 'text-gray-400 hover:text-gray-600'
+          darkMode ? 'text-gray-300 hover:text-white' : 'text-gray-600 hover:text-gray-900'
         }`}
       >
         Limpiar datos guardados
       </button>
       {Object.keys(errors).length > 0 && (
-        <p role="alert" className="text-red-500 text-sm mt-1">
+        <p role="alert" className="text-red-700 dark:text-red-300 text-sm mt-1">
           Revisá los campos marcados.
         </p>
       )}

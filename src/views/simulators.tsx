@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Inputs from '../components/simulator/Inputs';
 import Results from '../components/simulator/Results';
 import ReverseSim from '../components/simulator/ReverseSim';
@@ -49,7 +49,7 @@ function ComparisonModal({ results, onClose, bpc }: ComparisonModalProps) {
             Comparación de Regímenes
           </h2>
           {bpc !== undefined && (
-            <p className={`text-sm mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>BPC: {formatUyu(bpc)}</p>
+            <p className={`text-sm mt-1 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>BPC: {formatUyu(bpc)}</p>
           )}
         </div>
         <button
@@ -57,8 +57,8 @@ function ComparisonModal({ results, onClose, bpc }: ComparisonModalProps) {
           onClick={onClose}
           className={`p-2 rounded-lg transition-colors ${
             darkMode
-              ? 'hover:bg-gray-700 text-gray-400 hover:text-white'
-              : 'hover:bg-gray-100 text-gray-500 hover:text-gray-900'
+              ? 'hover:bg-gray-700 text-gray-300 hover:text-white'
+              : 'hover:bg-gray-100 text-gray-600 hover:text-gray-900'
           }`}
           aria-label="Cerrar comparación"
         >
@@ -81,6 +81,15 @@ export default function Simulators() {
   const [attempted, setAttempted] = useState(false);
   const [calculation, setCalculation] = useState<Calculation | null>(null);
   const [comparing, setComparing] = useState(false);
+
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  // The button is below the result on wide screens and above it on phones: bring the net into view
+  useEffect(() => {
+    if (!calculation) return;
+    resultRef.current?.focus({ preventScroll: true });
+    resultRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [calculation]);
 
   const currentYear = new Date().getFullYear();
   const request = buildRequest(form, mode, currentYear);
@@ -170,7 +179,7 @@ export default function Simulators() {
       <div className={`grid md:grid-cols-2 gap-6 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
         <div>{mode === 'normal' ? <Inputs {...formProps} /> : <ReverseSim {...formProps} />}</div>
 
-        <div>
+        <div ref={resultRef} tabIndex={-1} role="region" aria-label="Resultado" className="scroll-mt-20 outline-none">
           {calculation ? (
             <Results
               grossIncomeUyu={calculation.result.incomeUyu}
@@ -187,7 +196,7 @@ export default function Simulators() {
             />
           ) : (
             <ThemeCard className="text-center">
-              <p className={darkMode ? 'text-gray-400' : 'text-gray-500'}>
+              <p className={darkMode ? 'text-gray-300' : 'text-gray-600'}>
                 Ingresá los datos y presioná &quot;Calcular&quot; para ver los resultados
               </p>
             </ThemeCard>

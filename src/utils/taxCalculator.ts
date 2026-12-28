@@ -8,10 +8,10 @@ import {
   BPS,
   CAJA_NOTIONAL_SALARIES,
   CAJA_RATE_BY_YEAR,
-  CPE_VALUE,
   DEFAULT_CAJA_CATEGORY,
   DIVIDEND_TAX_RATE,
   FONASA,
+  FONASA_MINIMUM,
   IRAE_RATE,
   IRPF_BRACKETS,
   IRPF_DEDUCTIONS,
@@ -233,7 +233,7 @@ function calculateFonasaAmount(grossUyu: number, family: FamilySituation, input:
   }
 
   const amount = Math.round(grossUyu * NOTIONAL_INCOME_SHARE * calculateFonasaRate(grossUyu, family, input.bpc));
-  return covered ? amount : Math.max(amount, Math.round(FONASA.minimumCpeShare * CPE_VALUE));
+  return covered ? amount : Math.max(amount, FONASA_MINIMUM);
 }
 
 function calculateCaja(year: number, category: number): number {

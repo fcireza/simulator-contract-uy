@@ -1,7 +1,6 @@
 import type { TaxCalculationResult } from '../../utils/taxCalculator';
-import { BPS, DIVIDEND_TAX_RATE, IRAE_RATE } from '../../data/taxParameters';
+import { BPS, DIVIDEND_TAX_RATE, FONASA_MINIMUM, IRAE_RATE } from '../../data/taxParameters';
 import { formatPercent, formatPesos } from '../../utils/format';
-import { FONASA_MINIMUM } from '../../data/guideData';
 
 export type TaxBreakdownData = Partial<TaxCalculationResult>;
 

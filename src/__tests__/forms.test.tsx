@@ -30,7 +30,7 @@ const base: Omit<TaxCalculationInput, 'incomeUsd'> = {
   useFacturacion: false,
 };
 const uyu = (value: number) => `$${value.toLocaleString('es-UY')} UYU`;
-const usd = (value: number) => `US$ ${value.toLocaleString('en-US')}`;
+const usd = (value: number) => `US$ ${value.toLocaleString('es-UY')}`;
 const childrenBox = () => screen.getByRole('checkbox', { name: 'Hijos a cargo' }) as HTMLInputElement;
 const noResult = (mode: 'normal' | 'reverse') => expect(screen.queryByText(RESULT_TITLE[mode])).toBeNull();
 
@@ -283,7 +283,7 @@ describe('reverse results', () => {
     });
     expect(screen.getByText(usd(expected.requiredGrossUsd))).toBeTruthy();
     expect(screen.getAllByText(uyu(expected.requiredGrossUyu)).length).toBeGreaterThan(0);
-    expect(screen.getByText('$45.00 UYU/USD')).toBeTruthy();
+    expect(screen.getByText('$45 UYU/USD')).toBeTruthy();
   });
 });
 

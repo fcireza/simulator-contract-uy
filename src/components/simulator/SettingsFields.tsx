@@ -38,7 +38,7 @@ export default function SettingsFields({ form, errors }: { form: SimulationForm;
         label={
           <>
             BPC ($){' '}
-            <span className={`text-xs font-normal ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>
+            <span className={`text-xs font-normal ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
               (opcional, default {DEFAULT_BPC_2026})
             </span>
           </>

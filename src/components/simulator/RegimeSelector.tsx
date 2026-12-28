@@ -9,7 +9,7 @@ import type { IraeExemption } from '../../utils/taxCalculator';
 
 const IRAE_OPTIONS: { value: IraeExemption; label: string; activeClass: string }[] = [
   { value: 'none', label: 'Sin', activeClass: 'bg-red-500 text-white' },
-  { value: 'full', label: 'Total', activeClass: 'bg-green-500 text-white' },
+  { value: 'full', label: 'Total', activeClass: 'bg-green-700 text-white' },
 ];
 
 export default function RegimeSelector({ form }: { form: SimulationForm }) {
@@ -20,7 +20,7 @@ export default function RegimeSelector({ form }: { form: SimulationForm }) {
   const hasCaja = regime === 'sas-con-caja';
   const exempt = form.iraeExemption.value === 'full';
   const labelClass = darkMode ? 'text-gray-300' : 'text-gray-700';
-  const mutedClass = `text-xs mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`;
+  const mutedClass = `text-xs mt-1 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`;
 
   return (
     <div className="mb-4">
@@ -68,7 +68,7 @@ export default function RegimeSelector({ form }: { form: SimulationForm }) {
               {IRAE_OPTIONS.map((option) => {
                 const active = form.iraeExemption.value === option.value;
                 const idleClass = darkMode
-                  ? 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+                  ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
                   : 'bg-gray-50 text-gray-600 hover:bg-gray-100';
                 return (
                   <button

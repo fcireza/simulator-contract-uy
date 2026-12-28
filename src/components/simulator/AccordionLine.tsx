@@ -33,7 +33,7 @@ export default function AccordionLine({ label, value, darkMode, children }: Acco
           </svg>
           <span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>{label}</span>
         </span>
-        <span className="font-medium text-red-400">-{formatUyu(value)}</span>
+        <span className="font-medium text-red-700 dark:text-red-300">-{formatUyu(value)}</span>
       </button>
       {expanded && (
         <div className="ml-5 py-2 space-y-1 border-l-2 border-gray-300 dark:border-gray-600 pl-3">{children}</div>

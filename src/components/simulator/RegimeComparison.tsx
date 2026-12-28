@@ -1,5 +1,5 @@
 import type { TaxCalculationResult, TaxRegime } from '../../utils/taxCalculator';
-import { formatUyu, formatUsd, formatPercent } from '../../utils/format';
+import { formatUyu, formatUsd, formatPercent, formatShare } from '../../utils/format';
 import StructureComparisonTable from './StructureComparisonTable';
 import EstimateNotices from './EstimateNotices';
 import { getTaxLines } from './taxLines';
@@ -24,9 +24,9 @@ export default function RegimeComparison({ results }: RegimeComparisonProps) {
         {results.map((result, index) => {
           const regime = regimeKeys[index];
           const isBest = result.netUyu === bestNetUyu;
-          const mutedClass = isBest ? 'text-green-100' : darkMode ? 'text-gray-400' : 'text-gray-600';
-          const amountClass = isBest ? 'text-green-100' : 'text-red-400';
-          const takeHomePct = result.incomeUyu > 0 ? ((result.netUyu / result.incomeUyu) * 100).toFixed(1) : '0.0';
+          const mutedClass = isBest ? 'text-green-100' : darkMode ? 'text-gray-300' : 'text-gray-600';
+          const amountClass = isBest ? 'text-green-100' : 'text-red-700 dark:text-red-300';
+          const takeHomePct = formatShare(result.incomeUyu > 0 ? (result.netUyu / result.incomeUyu) * 100 : 0);
           const services = result.accountantCost + result.facturacionCost;
           const row = (label: string, value: string, valueClass = amountClass) => (
             <div key={label} data-line className="flex justify-between gap-2">
@@ -40,7 +40,7 @@ export default function RegimeComparison({ results }: RegimeComparisonProps) {
               key={regime}
               className={`rounded-xl shadow-lg p-4 space-y-3 ${
                 isBest
-                  ? 'bg-gradient-to-br from-green-500 to-emerald-600 text-white'
+                  ? 'bg-gradient-to-br from-green-700 to-emerald-800 text-white'
                   : darkMode
                     ? 'bg-gray-800'
                     : 'bg-white'
@@ -54,15 +54,15 @@ export default function RegimeComparison({ results }: RegimeComparisonProps) {
                 <p className="text-3xl font-bold">{formatUsd(result.netUsd)}</p>
                 <p className={`text-sm ${mutedClass}`}>{formatUyu(result.netUyu)}</p>
                 {isBest && (
-                  <span className="inline-block mt-2 px-3 py-1 bg-white text-green-600 text-xs font-bold rounded-full">
+                  <span className="inline-block mt-2 px-3 py-1 bg-white text-green-800 text-xs font-bold rounded-full">
                     MAYOR NETO
                   </span>
                 )}
               </div>
 
               <div className="text-center">
-                <span className="text-xs opacity-75">Neto sobre el bruto:</span>{' '}
-                <span className="text-lg font-bold">{takeHomePct}%</span>
+                <span className="text-xs">Neto sobre el bruto:</span>{' '}
+                <span className="text-lg font-bold">{takeHomePct}</span>
               </div>
 
               <div className="space-y-1 text-sm">
@@ -104,7 +104,7 @@ export default function RegimeComparison({ results }: RegimeComparisonProps) {
         />
       </div>
 
-      <p className={`text-xs text-center mt-4 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+      <p className={`text-xs text-center mt-4 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
         * Basado en los mismos ingresos brutos. El pago único no está incluido en el neto mensual.
       </p>
     </div>

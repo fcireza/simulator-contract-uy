@@ -5,7 +5,7 @@ import type { TaxBreakdownData } from './taxLines';
 import ThemeCard from '../ui/ThemeCard';
 import Dialog from '../ui/Dialog';
 import Tooltip from '../ui/Tooltip';
-import { formatUyu, formatUsd } from '../../utils/format';
+import { formatShare, formatUyu, formatUsd } from '../../utils/format';
 import { useDarkModeContext } from '../../hooks/DarkModeContext';
 import { quickGuide } from '../../data/guideData';
 import { TAX_YEAR } from '../../data/taxParameters';
@@ -92,52 +92,52 @@ export default function Results({
   const highlightAmountUsd = isReverse ? grossIncomeUsd : netIncomeUsd;
   const contextTitle = isReverse ? 'Simulación Inversa' : 'Simulación';
   const takeHomeLabel = isReverse ? 'del bruto se va en impuestos y gastos' : 'del bruto queda en tu bolsillo';
-  const takeHomeValue = isReverse ? (100 - netPercent).toFixed(1) : netPercent.toFixed(1);
+  const takeHomeValue = formatShare(isReverse ? 100 - netPercent : netPercent);
 
   // --- Theme classes ---
   const infoBtnClass = darkMode
-    ? 'bg-gray-700 text-gray-400 hover:bg-gray-600'
-    : 'bg-gray-50 text-gray-500 hover:bg-gray-100';
+    ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+    : 'bg-gray-50 text-gray-600 hover:bg-gray-100';
   const navBtnClass = darkMode
     ? 'bg-primary-600 hover:bg-primary-500 text-white'
     : 'bg-primary-500 hover:bg-primary-600 text-white';
-  const closeBtnClass = darkMode ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-800';
+  const closeBtnClass = darkMode ? 'text-gray-300 hover:text-white' : 'text-gray-600 hover:text-gray-800';
   const modalContentBg = darkMode ? 'bg-gray-800 text-white' : 'bg-white text-gray-800';
 
   return (
     <ThemeCard className="max-w-lg mx-auto space-y-5">
       {/* ── 1. CONTEXT HEADER ── */}
       <div className={'pb-3 border-b ' + (darkMode ? 'border-gray-700' : 'border-gray-200')}>
-        <p className={'text-xs uppercase tracking-wider ' + (darkMode ? 'text-gray-500' : 'text-gray-400')}>
+        <p className={'text-xs uppercase tracking-wider ' + (darkMode ? 'text-gray-300' : 'text-gray-600')}>
           {contextTitle}
         </p>
-        <p className={'text-sm ' + (darkMode ? 'text-gray-400' : 'text-gray-500')}>
+        <p className={'text-sm ' + (darkMode ? 'text-gray-300' : 'text-gray-600')}>
           {REGIME_LABELS[regime]}
-          <span className="block text-xs opacity-70">{REGIME_DESCRIPTIONS[regime]}</span>
+          <span className="block text-xs">{REGIME_DESCRIPTIONS[regime]}</span>
         </p>
       </div>
 
       {/* ── 2. HIGHLIGHT CARD ── */}
-      <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-5 text-white space-y-1">
-        <p className="text-sm opacity-80 font-medium">{highlightLabel}</p>
+      <div className="bg-gradient-to-r from-green-700 to-emerald-800 rounded-xl p-5 text-white space-y-1">
+        <p className="text-sm font-medium">{highlightLabel}</p>
         {currency === 'USD' ? (
           <>
             <p className="text-4xl font-extrabold tracking-tight">{formatUsd(highlightAmountUsd)}</p>
-            <p className="text-lg font-medium opacity-90">{formatUyu(highlightAmount)}</p>
+            <p className="text-lg font-medium">{formatUyu(highlightAmount)}</p>
           </>
         ) : (
           <>
             <p className="text-4xl font-extrabold tracking-tight">{formatUyu(highlightAmount)}</p>
-            <p className="text-lg font-medium opacity-90">{formatUsd(highlightAmountUsd)}</p>
+            <p className="text-lg font-medium">{formatUsd(highlightAmountUsd)}</p>
           </>
         )}
         {!isReverse && (
           <div className="flex items-baseline gap-2 mt-2 pt-2 border-t border-white/20">
-            <span className="text-2xl font-bold">{takeHomeValue}%</span>
-            <span className="text-sm opacity-80">{takeHomeLabel}</span>
+            <span className="text-2xl font-bold">{takeHomeValue}</span>
+            <span className="text-sm">{takeHomeLabel}</span>
           </div>
         )}
-        <p className="text-xs opacity-70 mt-1">*Después de impuestos, aportes y gastos mensuales</p>
+        <p className="text-xs mt-1">*Después de impuestos, aportes y gastos mensuales</p>
       </div>
 
       {netIncomeUyu === 0 && grossIncomeUyu > 0 && (
@@ -154,7 +154,7 @@ export default function Results({
         <div className="space-y-2">
           <p
             className={
-              'text-xs font-semibold uppercase tracking-wider ' + (darkMode ? 'text-gray-400' : 'text-gray-500')
+              'text-xs font-semibold uppercase tracking-wider ' + (darkMode ? 'text-gray-300' : 'text-gray-600')
             }
           >
             A dónde va tu dinero
@@ -163,35 +163,35 @@ export default function Results({
             <div
               className="bg-green-500 transition-all duration-700"
               style={{ width: netPercent + '%' }}
-              title={'Neto: ' + netPercent.toFixed(1) + '%'}
+              title={'Neto: ' + formatShare(netPercent)}
             />
             {taxPercent > 0 && (
               <div
                 className="bg-red-400 transition-all duration-700"
                 style={{ width: taxPercent + '%' }}
-                title={'Impuestos: ' + taxPercent.toFixed(1) + '%'}
+                title={'Impuestos: ' + formatShare(taxPercent)}
               />
             )}
             {servicesPercent > 0 && (
               <div
                 className="bg-amber-400 transition-all duration-700"
                 style={{ width: servicesPercent + '%' }}
-                title={'Servicios: ' + servicesPercent.toFixed(1) + '%'}
+                title={'Servicios: ' + formatShare(servicesPercent)}
               />
             )}
           </div>
           <div className="flex justify-between text-xs">
             <div className="flex items-center gap-1">
               <span className="inline-block w-2 h-2 rounded-full bg-green-500" />
-              <span className={darkMode ? 'text-green-400' : 'text-green-600'}>
-                Neto <strong>{netPercent.toFixed(1)}%</strong>
+              <span className={darkMode ? 'text-green-400' : 'text-green-700'}>
+                Neto <strong>{formatShare(netPercent)}</strong>
               </span>
             </div>
             {taxPercent > 0 && (
               <div className="flex items-center gap-1">
                 <span className="inline-block w-2 h-2 rounded-full bg-red-400" />
-                <span className={darkMode ? 'text-red-400' : 'text-red-500'}>
-                  Impuestos <strong>{taxPercent.toFixed(1)}%</strong>
+                <span className={darkMode ? 'text-red-300' : 'text-red-700'}>
+                  Impuestos <strong>{formatShare(taxPercent)}</strong>
                 </span>
               </div>
             )}
@@ -199,7 +199,7 @@ export default function Results({
               <div className="flex items-center gap-1">
                 <span className="inline-block w-2 h-2 rounded-full bg-amber-400" />
                 <span className={darkMode ? 'text-amber-400' : 'text-amber-600'}>
-                  Gastos <strong>{servicesPercent.toFixed(1)}%</strong>
+                  Gastos <strong>{formatShare(servicesPercent)}</strong>
                 </span>
               </div>
             )}
@@ -218,12 +218,12 @@ export default function Results({
             <p className={'text-sm font-semibold ' + (darkMode ? 'text-purple-200' : 'text-purple-800')}>
               Tasa Efectiva Total
             </p>
-            <p className={'text-xs ' + (darkMode ? 'text-purple-300/70' : 'text-purple-600/70')}>
+            <p className={'text-xs ' + (darkMode ? 'text-purple-200' : 'text-purple-700')}>
               Carga impositiva real sobre el bruto
             </p>
           </div>
           <span className={'text-2xl font-bold ' + (darkMode ? 'text-purple-300' : 'text-purple-700')}>
-            {taxData.effectiveTaxRate}%
+            {formatShare(taxData.effectiveTaxRate ?? 0)}
           </span>
         </div>
       )}
@@ -292,7 +292,6 @@ export default function Results({
               exchangeRate={exchangeRate}
               darkMode={darkMode}
               bpc={bpc}
-              currency={currency}
             />
           </div>
         )}
@@ -344,7 +343,9 @@ export default function Results({
               </div>
             ))}
 
-            <div className="pt-2 text-xs text-gray-500">*Valores estimados. Confirmalos con un contador.</div>
+            <div className="pt-2 text-xs text-gray-600 dark:text-gray-300">
+              *Valores estimados. Confirmalos con un contador.
+            </div>
           </div>
 
           <button

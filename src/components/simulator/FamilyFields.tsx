@@ -93,7 +93,7 @@ export default function FamilyFields({ form, errors }: { form: SimulationForm; e
               error={errors.graduationYear}
               hint={
                 showYearDetail && (
-                  <p className={`text-xs mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                  <p className={`text-xs mt-1 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
                     {fundHint(currentYear - year)}
                   </p>
                 )

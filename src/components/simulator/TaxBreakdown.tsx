@@ -14,24 +14,14 @@ interface TaxBreakdownProps {
   exchangeRate: number;
   darkMode: boolean;
   bpc?: number;
-  currency?: 'USD' | 'UYU';
 }
 
-export default function TaxBreakdown({
-  data,
-  grossIncome,
-  exchangeRate,
-  darkMode,
-  bpc,
-  currency = 'USD',
-}: TaxBreakdownProps) {
+export default function TaxBreakdown({ data, grossIncome, exchangeRate, darkMode, bpc }: TaxBreakdownProps) {
   const rowClass = `flex justify-between items-center py-2 border-b ${darkMode ? 'border-gray-700' : 'border-gray-200'}`;
 
   return (
     <div className="space-y-3">
-      <h4 className={`font-semibold ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
-        Desglose de Impuestos ({currency})
-      </h4>
+      <h3 className={`font-semibold ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Desglose de Impuestos (UYU)</h3>
 
       <TaxLineItem label="Ingreso Bruto (UYU)" value={grossIncome} darkMode={darkMode} />
 
@@ -79,7 +69,7 @@ export default function TaxBreakdown({
 
       <div className={`${rowClass} font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
         <span>Tipo de Cambio Aplicado</span>
-        <span>${exchangeRate.toFixed(2)} UYU/USD</span>
+        <span>${exchangeRate.toLocaleString('es-UY', { maximumFractionDigits: 2 })} UYU/USD</span>
       </div>
 
       <div className={rowClass}>

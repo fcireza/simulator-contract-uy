@@ -11,7 +11,7 @@ export default function ReverseSim(props: SimulationProps) {
   return (
     <ThemeCard className="max-w-md mx-auto space-y-4">
       <h2 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Simulación Inversa</h2>
-      <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+      <p className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
         Ingresá el ingreso neto que querés obtener y calculamos el bruto necesario.
       </p>
       <RegimeSelector form={form} />

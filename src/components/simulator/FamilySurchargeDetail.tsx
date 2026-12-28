@@ -23,21 +23,21 @@ export default function FamilySurchargeDetail({ familyDetail, darkMode }: Family
   return (
     <>
       {hasSpouse && (
-        <div className={`flex justify-between text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+        <div className={`flex justify-between text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
           <span>• Cónyuge</span>
-          <span className="text-red-400">+{formatUyu(spouseSurcharge ?? 0)}</span>
+          <span className="text-red-700 dark:text-red-300">+{formatUyu(spouseSurcharge ?? 0)}</span>
         </div>
       )}
       {(childrenCount ?? 0) > 0 && (
-        <div className={`flex justify-between text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+        <div className={`flex justify-between text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
           <span>• Hijos ({childrenCount})</span>
-          <span className="text-red-400">+{formatUyu(childrenSurcharge ?? 0)}</span>
+          <span className="text-red-700 dark:text-red-300">+{formatUyu(childrenSurcharge ?? 0)}</span>
         </div>
       )}
       {(disabledChildrenCount ?? 0) > 0 && (
-        <div className={`flex justify-between text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+        <div className={`flex justify-between text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
           <span>• Hijos con discapacidad ({disabledChildrenCount})</span>
-          <span className="text-red-400">+{formatUyu(disabledChildrenSurcharge ?? 0)}</span>
+          <span className="text-red-700 dark:text-red-300">+{formatUyu(disabledChildrenSurcharge ?? 0)}</span>
         </div>
       )}
     </>

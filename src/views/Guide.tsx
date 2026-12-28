@@ -305,7 +305,7 @@ function renderProsCons(pros: string[], cons: string[], darkMode: boolean) {
   return (
     <div className="grid sm:grid-cols-2 gap-4 mt-4">
       <div>
-        <h4 className={`font-semibold text-sm mb-2 flex items-center gap-1.5 text-green-600 dark:text-green-400`}>
+        <h4 className={`font-semibold text-sm mb-2 flex items-center gap-1.5 text-green-700 dark:text-green-400`}>
           <svg aria-hidden="true" className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
@@ -326,7 +326,7 @@ function renderProsCons(pros: string[], cons: string[], darkMode: boolean) {
         </ul>
       </div>
       <div>
-        <h4 className={`font-semibold text-sm mb-2 flex items-center gap-1.5 text-red-500 dark:text-red-400`}>
+        <h4 className={`font-semibold text-sm mb-2 flex items-center gap-1.5 text-red-700 dark:text-red-300`}>
           <svg aria-hidden="true" className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
@@ -375,10 +375,10 @@ export default function Guide() {
         <h1 className={`text-4xl font-bold mb-4 ${headingClass}`}>Guía del Contractor IT</h1>
         <p className="text-lg max-w-2xl mx-auto">
           Todo lo que necesitás saber sobre{' '}
-          <span className="text-primary-500 font-semibold">impuestos y regímenes</span> para trabajar como independiente
-          en Uruguay.
+          <span className="text-primary-700 dark:text-primary-300 font-semibold">impuestos y regímenes</span> para
+          trabajar como independiente en Uruguay.
         </p>
-        <p className="text-sm mt-2 opacity-70">Clickeá en cada sección para expandir</p>
+        <p className="text-sm mt-2">Clickeá en cada sección para expandir</p>
       </div>
 
       {/* Sections by Category */}
@@ -421,7 +421,7 @@ export default function Guide() {
                   <div id="guide-intro-card" hidden={expandedSection !== 'intro-card'} className="px-6 pb-5 pt-0">
                     <p className="leading-relaxed mb-4 whitespace-pre-line">{guideIntroContent}</p>
                     <p
-                      className={`text-xs border-t pt-3 ${darkMode ? 'text-gray-500 border-gray-700' : 'text-gray-400 border-gray-200'}`}
+                      className={`text-xs border-t pt-3 ${darkMode ? 'text-gray-300 border-gray-700' : 'text-gray-600 border-gray-200'}`}
                     >
                       Fuente: {guideIntroSource}
                     </p>
@@ -471,7 +471,7 @@ export default function Guide() {
                       hidden={expandedSection !== `structure-${sd.regime}`}
                       className="px-6 pb-5 pt-0 space-y-4"
                     >
-                      <p className={`text-sm leading-relaxed ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                      <p className={`text-sm leading-relaxed ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
                         {sd.description}
                       </p>
 
@@ -503,7 +503,7 @@ export default function Guide() {
                   className={`rounded-xl border p-6 ${darkMode ? 'bg-gray-800/50 border-gray-700' : 'bg-white border-gray-200'}`}
                 >
                   <p className="text-sm mb-4">{incomeExamplesNote}</p>
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto" role="region" aria-label="Ejemplos por ingreso" tabIndex={0}>
                     <table className="w-full text-sm border-collapse">
                       <thead>
                         <tr className={darkMode ? 'bg-gray-700' : 'bg-gray-100'}>
@@ -597,7 +597,7 @@ export default function Guide() {
                       >
                         <p className="leading-relaxed mb-4 whitespace-pre-line">{section.content}</p>
                         <p
-                          className={`text-xs border-t pt-3 ${darkMode ? 'text-gray-500 border-gray-700' : 'text-gray-400 border-gray-200'}`}
+                          className={`text-xs border-t pt-3 ${darkMode ? 'text-gray-300 border-gray-700' : 'text-gray-600 border-gray-200'}`}
                         >
                           Fuente: {section.source}
                         </p>

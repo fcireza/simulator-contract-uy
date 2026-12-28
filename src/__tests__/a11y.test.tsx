@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { screen, within } from '@testing-library/react';
 import {
   MODES,
+  RESULT_TITLE,
   calculate,
   chooseSas,
   openSection,
@@ -77,6 +78,17 @@ describe.each(MODES)('accessibility of the form (%s mode)', (mode) => {
       await user.click(button);
       expect(button.getAttribute('aria-expanded')).toBe('true');
     }
+  });
+
+  it('moves focus and the view to the result after calculating', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const { user } = await renderApp(mode);
+    await calculate(user);
+    const result = screen.getByRole('region', { name: 'Resultado' });
+    expect(document.activeElement).toBe(result);
+    expect(scrollIntoView.mock.contexts).toEqual([result]);
+    expect(within(result).getByText(RESULT_TITLE[mode])).toBeTruthy();
   });
 
   it('makes the rate tooltip reachable by keyboard', async () => {

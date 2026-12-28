@@ -21,8 +21,8 @@ export default function StructureComparisonTable({ rows, columns, darkMode, titl
   const borderClass = darkMode ? 'border-gray-700' : 'border-gray-200';
 
   return (
-    <div className="overflow-x-auto">
-      {title && <h4 className={`text-lg font-bold mb-3 ${darkMode ? 'text-white' : 'text-gray-900'}`}>{title}</h4>}
+    <div className="overflow-x-auto" role="region" aria-label={title ?? 'Tabla comparativa'} tabIndex={0}>
+      {title && <h3 className={`text-lg font-bold mb-3 ${darkMode ? 'text-white' : 'text-gray-900'}`}>{title}</h3>}
       <table className={`w-full text-sm border-collapse ${borderClass}`}>
         <thead>
           <tr className={`${theadBg(darkMode)}`}>
@@ -51,17 +51,7 @@ export default function StructureComparisonTable({ rows, columns, darkMode, titl
                   key={`${row.id}-${colIndex}`}
                   className={`px-4 py-3 border-b ${borderClass} text-center ${cellClass} ${columnBg(darkMode, colIndex)}`}
                 >
-                  <span
-                    className={
-                      val === 'Sí' || val === 'Alta' || val === 'Muy alta'
-                        ? 'text-green-600 dark:text-green-400 font-medium'
-                        : val === 'No' || val === 'Baja'
-                          ? 'text-red-500 dark:text-red-400'
-                          : ''
-                    }
-                  >
-                    {val}
-                  </span>
+                  {val}
                 </td>
               ))}
             </tr>
