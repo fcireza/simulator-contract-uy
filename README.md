@@ -1,78 +1,85 @@
-# Simulador de Ingresos para Contractors IT en Uruguay
+<p align="center"><img src="brand/png/banner.png" alt="Contract Simulator, simulador de ingresos para contractors IT en Uruguay" width="760"></p>
 
-Aplicación web gratuita para calcular el ingreso neto de contractors IT en Uruguay después de impuestos, con simulación directa e inversa y comparación entre regímenes.
+**¿Cuánto te queda por mes como contractor IT en Uruguay?** Poné lo que facturás y mirá tu neto después de IRPF, BPS, FONASA e IRAE. Compará **Unipersonal**, **SAS con Caja Profesional** y **SAS sin Caja**. Gratis, sin registro, y tus datos quedan solo en tu navegador.
 
-## ✨ Características
+<p align="center">
+  <a href="https://simulator-contract-uy.vercel.app"><b>Abrir el simulador</b></a> · <a href="https://simulator-contract-uy.vercel.app/guia">Leer la guía</a>
+</p>
 
-- **Cotización automática del dólar** — obtiene el tipo de cambio desde una API externa, con edición manual opcional
-- **Toggle USD / UYU** — ingresá en la moneda que quieras, el simulador convierte automáticamente
-- **Simulación directa** — ingresá tu ingreso bruto y obtené el detalle de todos los impuestos
-- **Simulación inversa** — decí cuánto querés ganar neto y calculá el bruto necesario
-- **3 regímenes** — Unipersonal, SAS con Caja Profesional, SAS sin Caja Profesional
-- **Gastos deducibles editables** — contador, escribana, facturación
-- **Comparación visual** — compará regímenes lado a lado en una tabla
-- **Guía completa 2026** — resumen de impuestos, tasas y deducciones
-- **Persistencia local** — los datos se guardan automáticamente, no se pierden al recargar
-- **Modo oscuro** por defecto, con detección automática
+<p align="center">
+  <a href="https://github.com/fcireza/simulator-contract-uy/releases/latest"><img src="https://img.shields.io/github/v/release/fcireza/simulator-contract-uy?style=flat-square&color=F2BE3B&label=release" alt="Última versión"></a>
+  <a href="https://github.com/fcireza/simulator-contract-uy/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/fcireza/simulator-contract-uy/ci.yml?branch=main&style=flat-square&label=CI" alt="Estado de CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/fcireza/simulator-contract-uy?style=flat-square" alt="Licencia MIT"></a>
+</p>
 
-## 🧱 Stack
+<p align="center"><img src="doc/images/simulador.png" alt="El simulador con el resultado de una unipersonal: neto mensual y detalle de aportes e impuestos" width="760"></p>
 
-- **React 19** + **TypeScript**
-- **Vite** — dev server y build
-- **Tailwind CSS v4** — estilos
-- **Vitest** — 177 tests
+> Los resultados son estimaciones y no reemplazan a un contador. Mirá las [limitaciones](#limitaciones).
 
-## 🚀 Cómo ejecutar localmente
+## Cómo se usa
 
-### Prerrequisitos
+1. **Elegí el modo:** de lo que facturás a lo que te queda, o al revés.
+2. **Completá tus datos:** ingreso, régimen, familia y gastos. La cotización del dólar se carga sola y la podés editar.
+3. **Tocá Calcular:** ves el neto y cada aporte e impuesto por separado.
+4. **Compará** los tres regímenes con el mismo ingreso.
 
-- Node.js 18+
-- npm 9+
+El detalle está en el [manual de usuario](doc/02-manual-usuario.md).
 
-### Pasos
+## Limitaciones
+
+- Usa los valores de 2026. La BPC y las tasas cambian cada año.
+- En Unipersonal parte de la categoría mínima de BPS. Confirmá con un contador cuál te corresponde.
+- Las cifras de SAS y de Caja Profesional son aproximadas.
+- No contempla otros ingresos, IRAE ficto o mínimo, Impuesto al Patrimonio ni la liquidación anual.
+
+Las reglas y sus fuentes oficiales (DGI, BPS e IMPO) están en la [auditoría](doc/04-auditoria-2026-12.md).
+
+## Desarrollo
+
+Necesitás Node.js 24 (`.nvmrc`).
 
 ```bash
-git clone git@github.com:fcireza/simulator-contract-uy.git
+git clone https://github.com/fcireza/simulator-contract-uy.git
 cd simulator-contract-uy
-npm install
-npm run dev
-# → http://localhost:5173
+npm ci
+npm run dev        # http://localhost:5173
 ```
 
-### Build producción
+| Comando | Qué hace |
+|---|---|
+| `npm run test:run` | Corre los tests una vez |
+| `npm test` | Tests en modo watch |
+| `npm run lint` | ESLint |
+| `npm run format` | Da formato con Prettier |
+| `npm run build` | Compila y genera el HTML de cada página en `dist/` |
+| `npm run preview` | Sirve el build local |
 
-```bash
-npm run build     # → /dist
-npm run preview   # previsualizar build
-```
+Hecho con React 19, TypeScript, Vite, Tailwind CSS 4 y Vitest.
 
-### Tests
+### Actualizar los valores del año
 
-```bash
-npm test          # single run
-npm run test:ui   # UI interactiva
-```
+BPC, BFC, CPE, tasas y categorías están en [`src/data/taxParameters.ts`](src/data/taxParameters.ts). Cambialos ahí junto con `TAX_YEAR` y ajustá los valores esperados de los tests.
 
-## 📚 Fuentes oficiales
+## Versiones
 
-Valores y fórmulas actualizados a 2026 según:
+Cada merge a `main` que pasa los chequeos publica solo un tag y una [release](https://github.com/fcireza/simulator-contract-uy/releases). El número sale de los commits:
 
-- **Banco de Previsión Social (BPS)** — BPC, BFC, tasas FONASA
-- **Dirección General Impositiva (DGI)** — IRPF, deducciones, anticipos
-- **Fondo de Solidaridad** — aportes de egresados universitarios
-- **Decreto 148/007** — reglamento del IRPF
+| Commit | Versión |
+|---|---|
+| `feat: ...` | `0.1.1` → `0.2.0` |
+| `feat!: ...` o `BREAKING CHANGE:` | `0.1.1` → `0.2.0`; desde la 1.0, `1.2.3` → `2.0.0` |
+| Cualquier otro | `0.1.1` → `0.1.2` |
 
-## 🤝 Contribuir
+Vercel publica el sitio por su cuenta con cada merge.
 
-1. Fork del repo
-2. `git checkout -b feature/mi-feature`
-3. Commit con [conventional commits](https://www.conventionalcommits.org/)
-4. Push y abrí un Pull Request
+## Contribuir
 
-## 📄 Licencia
+1. Hacé un fork y creá una rama.
+2. Usá [Conventional Commits](https://www.conventionalcommits.org/).
+3. Antes del pull request, corré `npm run lint`, `npm run test:run` y `npm run build`.
 
-MIT — ver [LICENSE](LICENSE).
+Si encontrás un error de cálculo, abrí un [issue](https://github.com/fcireza/simulator-contract-uy/issues) con los datos que usaste y, si podés, la fuente oficial.
 
----
+## Licencia
 
-*💻 Construido con ❤️ por [fcireza](https://fcireza.vercel.app) • Versión Beta • Actualizado Junio 2026*
+[MIT](LICENSE)

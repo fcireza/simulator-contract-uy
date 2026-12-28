@@ -1,6 +1,6 @@
 # Auditoría: fallos y SEO
 
-Fecha: 28/12/2026 · Commit base: `742c7c5` · Rama: `audit/bugs-and-seo`
+Fecha: 28/12/2026 · Commit base: `742c7c5` · Rama: `feat/general`
 
 Cada hallazgo indica cómo se comprobó:
 
@@ -183,6 +183,61 @@ Descripción sugerida: "Simulador de ingreso neto para contractors IT en Uruguay
 
 Topics sugeridos: `uruguay`, `contractor`, `freelance`, `irpf`, `bps`, `tax-calculator`, `sueldo-neto`, `react`, `typescript`, `vite`.
 
+## CI/CD
+
+| ID | Prioridad | Hallazgo | Estado en `feat/general` |
+|---|---|---|---|
+| C1 | P1 | Releases y tags a mano: el commit `742c7c5` salió a producción sin versión | Cada merge a `main` publica tag y release |
+| C2 | P1 | El sitio se publica aunque CI falle: Vercel despliega `main` por su cuenta y la rama no exige chequeos | Regla lista en `.github/rulesets/protect-main.json`; se activa al subir la rama |
+| C3 | P1 | CI no corre lint, formato ni auditoría de dependencias | Agregados |
+| C4 | P2 | El token de CI usa los permisos por defecto del repo | Sin permisos por defecto; solo `release` puede escribir |
+| C5 | P2 | Acciones por etiqueta móvil (`@v4`), que puede cambiar de contenido | Fijadas por SHA |
+| C6 | P2 | Sin límite de tiempo ni cancelación de corridas viejas | Agregados; una release en curso no se cancela |
+| C7 | P2 | Node 20, sin soporte desde abril de 2026 | Node 24, tomado de `.nvmrc` |
+| C8 | P2 | Nadie avisa de dependencias viejas | Dependabot semanal para npm y acciones |
+| C9 | P2 | Nada revisa los propios workflows | `zizmor` en cada corrida |
+| C10 | P2 | `package.json` dice 1.0.0 y la última release es v0.1.1 | La versión sale solo de los tags |
+
+## Arquitectura
+
+La base es sana: el cálculo está aislado de React, los valores del año viven en un solo archivo, la simulación inversa reutiliza la directa y no hay dependencias de más. No hace falta cambiar de framework ni agregar librerías.
+
+| ID | Prioridad | Hallazgo | Estado |
+|---|---|---|---|
+| A1 | P1 | Dos sistemas de tema a la vez: unas 110 condiciones `darkMode ? ... : ...` y además clases `dark:`. Cada color se decide en cada componente, y por eso el contraste fallaba en decenas de lugares | Pendiente: tokens semánticos (`surface`, `text`, `muted`, `line`) en `index.css`. Conviene hacerlo junto con el rediseño |
+| A2 | P1 | El resultado se guarda aparte del formulario y hay que invalidarlo comparando firmas JSON (`views/simulators.tsx`) | Pendiente: calcularlo en cada cambio elimina ese estado, la firma y el botón |
+| A3 | P2 | El motor de líneas de impuestos tomaba un valor fiscal (`FONASA_MINIMUM`) de los textos de la guía | Corregido: vive en `taxParameters.ts` |
+| A4 | P2 | `ErrorBoundary` duplicado en `main.tsx` y `App.tsx` | Corregido |
+| A5 | P2 | `Guide.tsx` (627 líneas) y `Results.tsx` (más de 350) mezclan íconos, estado y presentación | Pendiente: separar íconos y diálogos al rediseñar |
+| A6 | P2 | La dirección del sitio se repite en `seo/routes.ts`, `index.html`, `sitemap.xml` y `robots.txt` | Pendiente: solo importa si cambia el dominio |
+| A7 | P2 | El dólar de respaldo es fijo (39,5) y ya quedó lejos del real (41,42) | Mitigado: la app avisa cuando lo usa |
+
+## UX y UI
+
+Medido en Chrome a 1280×800 y 375×800, en modo claro y oscuro, con axe-core 4 (WCAG 2.2 AA).
+
+| ID | Prioridad | Hallazgo | Estado |
+|---|---|---|---|
+| U1 | P1 | Al tocar **Calcular**, el neto quedaba fuera de la pantalla: 25 px por encima en escritorio y 155 px por debajo en celular | Corregido: la vista y el foco van al resultado |
+| U2 | P1 | Los dólares usaban formato de EE. UU. (`US$ 2,665`) y los pesos el uruguayo (`$110.369`). En Uruguay "2,665" es dos con sesenta y seis | Corregido: `US$ 2.665`, `88,8%` |
+| U3 | P1 | 124 avisos de accesibilidad: contraste de hasta 1,76:1, sin región principal, tablas que no se recorren con teclado | Corregido: 0 avisos |
+| U4 | P1 | Antes de calcular, media pantalla está vacía, y el formulario arranca por el régimen, que es justo lo que la persona no sabe elegir | Pendiente: rediseño |
+| U5 | P1 | Comparar regímenes, la decisión principal, está escondido en un diálogo que aparece recién después de calcular. En celular no se ven dos regímenes a la vez | Pendiente: rediseño |
+| U6 | P2 | BPC y categoría BPS, que casi nadie cambia, pesan lo mismo que el ingreso | Pendiente: rediseño, en "Ajustes avanzados" |
+| U7 | P2 | El mismo dato aparece tres veces (88,8% neto, barra y 11,2% de tasa), mientras el detalle está plegado | Pendiente: rediseño |
+| U8 | P2 | Paleta dispersa: verde, violeta, rojo, amarillo y grises ajenos a la marca | Pendiente: rediseño |
+| U9 | P2 | La tabla marcaba "Baja" complejidad en rojo, como si fuera malo, y el desglose decía "(USD)" con montos en pesos | Corregido |
+
+### Propuestas de diseño
+
+En `design/simulador-ux/` hay tres pantallas que funcionan con el motor de cálculo real. Se abren en el navegador y resuelven U4 a U8:
+
+| Archivo | Idea | A cambio |
+|---|---|---|
+| `01-resultado-en-vivo.html` (recomendada) | El neto siempre a la vista y cada régimen muestra el suyo al elegirlo | Es el cambio más cercano a lo actual |
+| `02-comparar-primero.html` | Una tabla con los tres regímenes ocupa la pantalla | El detalle de un solo régimen pierde lugar |
+| `03-recibo.html` | Un recibo, tomado del logo, muestra adónde va cada peso | Comparar queda en segundo plano |
+
 ## Orden sugerido
 
 1. F1 y F2 para Unipersonal, juntos, con tests basados en el simulador oficial de DGI. Caja y SAS después de las respuestas del contador.
@@ -193,4 +248,4 @@ Topics sugeridos: `uruguay`, `contractor`, `freelance`, `irpf`, `bps`, `tax-calc
 
 ## Alcance
 
-No se midió Lighthouse, contraste ni posicionamiento en Search Console. La auditoría no modificó código de la aplicación.
+No se midió Lighthouse ni posicionamiento en Search Console. Las tablas de fallos, SEO y repositorio describen el commit base; lo corregido en la rama está en `odd/tasks/audit-corrections.md`.

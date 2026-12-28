@@ -12,7 +12,8 @@ Este custom hook:
 - Consulta la API `https://api.exchangerate-api.com/v4/latest/USD` al montar el componente
 - Extrae la tasa `UYU` de la respuesta
 - Redondea a 2 decimales
-- Maneja errores gracefully (usa valor por defecto 39.5 si falla)
+- Corta la consulta si demora demasiado y acepta solo números positivos
+- Usa el valor por defecto 39.5 si falla, y lo avisa en pantalla
 - Expone: `rate`, `loading`, `error`
 
 ```typescript
@@ -24,7 +25,7 @@ const { rate, loading, error } = useExchangeRate(39.5);
 
 ### Integración en la App
 
-**Archivo**: `src/App.tsx`
+**Archivo**: `src/views/simulators.tsx`
 ```typescript
 const { rate: fetchedRate, loading: rateLoading, error: rateError } = useExchangeRate(39.5);
 const [exchangeRateManual, setExchangeRateManual] = useState<number | null>(null);

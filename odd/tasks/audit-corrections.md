@@ -1,6 +1,6 @@
 # Audit corrections: tax engine, UI, SEO, repository
 
-Branch `audit/bugs-and-seo`, base `742c7c5`. Findings and sources: `doc/04-auditoria-2026-12.md`.
+Branch `feat/general` (renamed from `audit/bugs-and-seo`), base `742c7c5`. Findings and sources: `doc/04-auditoria-2026-12.md`.
 Delivery: work-unit commits on the branch. No push, no PR, no GitHub settings change without the user's word.
 
 ## Specs
@@ -22,13 +22,20 @@ Delivery: work-unit commits on the branch. No push, no PR, no GitHub settings ch
 - **S13 Texts and accessibility.** Guide, tooltips and docs match S2-S9 (no 12.5% BPS, no 15 BPC cap, no per-year child amounts, no income-based Fondo). Every field has an associated label; the Caja switch has name and state; accordions `aria-expanded`; toggles `aria-pressed`; dialogs trap and restore focus and close on Escape; tooltips reachable by keyboard. The regime comparison says that SAS and Caja figures are estimates to confirm with an accountant, as is the minimum BPS category.
 - **S14 SEO.** URLs `/`, `/guia`, `/acerca` with real links, Back and reload working. Static HTML with full content per route at build. Per route: one `h1`, Spanish title, description, canonical, Open Graph and Twitter tags. 1200x630 image, `robots.txt`, `sitemap.xml`, `WebApplication` JSON-LD, `lang="es-UY"`, touch icon and manifest. Collapsed guide content stays in the HTML. Unknown URLs still answer 404. No new runtime dependency.
 - **S15 Repository.** Footer link to `simulator-contract-uy`; MIT `LICENSE`; README, `doc/01`-`03` up to date with the app link; CI runs lint and format check; Node version declared and tests pass on it; `.atl/skill-registry.md` untracked; unused Next.js skills removed; dev server local by default; `npm audit` clean without major upgrades where possible.
+- **S16 CI/CD.** Every merge to `main` that passes the checks creates a tag and a published release: breaking or `feat` is a minor below 1.0, anything else a patch. Re-runs do not release twice. Least permissions, actions pinned by SHA, timeouts, Dependabot.
+- **S17 README and brand.** README understandable at a glance, following ceibo-cap and ceibo-shot: banner, badges, screenshot, how to use, limits. The existing logo is adapted (no empty margin, app icons, banner) and a repository social preview is generated.
+- **S18 Architecture and UX/UI.** Audit both; fix the defects that do not depend on a redesign; propose the rest as a design. After calculating, the net is in view. Money uses es-UY format. No axe-core WCAG 2.2 AA violations.
 
 ## Tasks
 
-- [ ] T1 Tax engine and its tests. S1-S11. Worker. Commit:
-- [ ] T2 Forms, results, texts, accessibility. S1 notice, S9, S12, S13. Worker, after T1. Commit:
-- [ ] T3 Routes, prerender and metadata. S14. Worker, parallel with T1. Commit:
-- [ ] T4 Repository, docs and dependencies. S15. Inline. Commit:
+- [x] T1 Tax engine and its tests. S1-S11. Worker. Commit: 163544f
+- [x] T2 Forms, results, texts, accessibility. S1 notice, S9, S12, S13. Worker, after T1. Commit: c6c6fed
+- [x] T3 Routes, prerender and metadata. S14. Worker, parallel with T1. Commit: 7ccdcc0
+- [x] T4 Repository, docs and dependencies. S15. Inline. Commit: 38e1d1c, 0b38978 and the docs commit
+- [x] T6 CI/CD audit and automatic release. S16. Inline. Commit: 957c91d
+- [x] T7 README, logo variants, previews. S17. Inline. Commit: the docs commit
+- [x] T8 Architecture audit and direct fixes. S18. Inline. Commit: 67d8850
+- [x] T9 UX/UI audit, direct fixes and design proposals. S18. Inline. Commit: 67d8850
 - [ ] T5 Full checks, browser check, RDD review and branch audit. Inline and verifier.
 
 ## Log
@@ -36,3 +43,7 @@ Delivery: work-unit commits on the branch. No push, no PR, no GitHub settings ch
 - L1 User, 2026-12-28: "Genera una rama, y aplica una auditoria a todo el proyecto. Tanto a nivel de fallo, como SEO (codigo y repo)". Then: "hace un research para Uruguay si falta informacion". Then: "empieza a corregir todo, luego aplica un rdd y una audtoria sobre los cambios de la rama".
 - L2 Sources rechecked: dividends 7% (Título 7, art. 37 B); FONASA minimum is 75% of CPE (BPS 2026 report) and CPE is 6858 (BPS current values), so 5144 replaces the secondary-source 5020.
 - L3 Decisions by the agent: the escribana fee leaves the monthly net; SAS FONASA uses the published Industria y Comercio amounts by analogy; Caja values are January 2025 because the 2026 pesos were not found.
+- L4 User, 2026-12-28: "cambia el nombre de la rama a feat/general. Y agrega una auditoria para los CI/CD para mejorarlos, que con cada marge a mian sea automatica la Release y Tag, un README entendible. Puedes validar los proyecto de Ceibo-* para esto ultimo, el logo del simulator ya esta en el repo adaptemoslo a lo necesario y generemos la preview para el ismo".
+- L5 Decision by the agent: unlike Ceibo, docs or chore merges also release (a patch), because the user asked for a release on every merge. Release notes stay GitHub-generated, as in v0.0.1 to v0.1.1.
+- L6 User, 2026-12-28: "Si, debe exigir el CI. Ademas audita la arquitectura y UX/UI, si ves necesario crea un design con los cambios".
+- L7 Design: `design/simulador-ux/` with 01-resultado-en-vivo (recommended), 02-comparar-primero and 03-recibo. Not implemented; the user chooses.

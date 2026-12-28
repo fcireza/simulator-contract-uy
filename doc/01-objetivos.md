@@ -11,9 +11,9 @@ Crear una herramienta web que permita a los **contractors IT en Uruguay** simula
 ### 1. Simulación Precisa de Ingresos Netos
 - Calcular ingreso neto mensual basado en ingreso bruto (USD) y tipo de cambio
 - Soportar múltiples regímenes impositivos:
-  - **Unipersonal**: IRPF + BPS 15% + FONASA variable (8-9.5% + recargos familiares)
-  - **SAS con Caja Profesional**: IRAE 25% + Caja ~22.5%
-  - **SAS sin Caja**: IRAE 25% + BPS 7.5% + FONASA variable (8-9.5% + recargos familiares)
+  - **Unipersonal**: IRPF + jubilación por categoría de BPS + FONASA (3% a 8% según familia)
+  - **SAS con Caja Profesional**: IRAE 25% + dividendos 7% + Caja según sueldo ficto
+  - **SAS sin Caja**: IRAE 25% + dividendos 7% + aporte de administrador a BPS y FONASA
 - Considerar impuestos: BPS, FONASA, IRPF, IRAE, IVA (0% exterior / 22% local), Caja Profesional
 - Soportar **simulación inversa** (neto deseado → bruto necesario)
 
@@ -26,7 +26,7 @@ Crear una herramienta web que permita a los **contractors IT en Uruguay** simula
 ### 3. Servicios Deducibles y Gastos
 - Incluir servicios opcionales editables:
   - Contador ($5.000 UYU)
-  - Escribana ($8.000 UYU) - necesario para constitución SAS
+  - Escribana ($8.000 UYU) - pago único para constituir la SAS, fuera del neto mensual
   - Facturación ($3.000 UYU)
 - En Unipersonal: se restan después de impuestos
 - En SAS: son gastos deducibles que reducen la base del IRAE
@@ -72,17 +72,17 @@ Crear una herramienta web que permita a los **contractors IT en Uruguay** simula
 
 ## Stack Tecnológico
 
-- **Frontend**: React 18 + TypeScript
+- **Frontend**: React 19 + TypeScript
 - **Build**: Vite 6
 - **Styling**: Tailwind CSS v4
-- **Arquitectura**: Strategy Pattern para cálculo de impuestos
-- **Estado**: React useState
+- **Cálculo**: `src/utils/taxCalculator.ts`, con los valores del año en `src/data/taxParameters.ts`
+- **Páginas**: HTML generado en el build para `/`, `/guia` y `/acerca`
 
 ---
 
 ## Métricas de Éxito
 
-- Precisión de cálculos: ±10% (estimada)
+- Precisión de cálculos: coincidir con el simulador de DGI y los montos publicados por BPS
 - Compatibilidad: Todos los navegadores modernos
 - Responsive: Mobile, Tablet, Desktop
 - Accesibilidad: Soporte para keyboard navigation
@@ -93,9 +93,9 @@ Crear una herramienta web que permita a los **contractors IT en Uruguay** simula
 
 - No considera deducciones complejas (alquileres, hardware)
 - No soporta múltiples fuentes de ingreso simultáneas
-- No incluye IRPF anual completo (usa simplificación bimestral)
-- Los valores son de Mayo 2026 (pueden cambiar)
+- No incluye la liquidación anual de IRPF ni de FONASA
+- Los valores son de 2026
 
 ---
 
-*Versión Beta - Mayo 2026*
+*Versión Beta - Diciembre 2026*

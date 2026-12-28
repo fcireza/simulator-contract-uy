@@ -1,0 +1,28 @@
+{
+  "title": "Simulador: neto a la vista",
+  "brief": "Rediseño de la pantalla principal para que un contractor IT en Uruguay vea su neto al instante y compare regímenes, en escritorio y celular",
+  "feature": "odd/tasks/audit-corrections.md",
+  "artboards": [
+    {
+      "file": "01-resultado-en-vivo.html",
+      "title": "Resultado en vivo",
+      "tradeoff": "El resultado siempre a la vista y cada régimen muestra su neto; es el cambio más cercano a la app actual",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "file": "02-comparar-primero.html",
+      "title": "Comparar primero",
+      "tradeoff": "La decisión entre regímenes ocupa toda la pantalla; el detalle de uno solo pierde protagonismo",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "file": "03-recibo.html",
+      "title": "Recibo",
+      "tradeoff": "El más claro para entender adónde va cada peso y con más identidad; comparar regímenes queda en segundo plano",
+      "width": 1280,
+      "height": 900
+    }
+  ]
+}
