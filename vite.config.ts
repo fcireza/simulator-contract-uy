@@ -11,6 +11,8 @@ export default defineConfig(({ isPreview }) => ({
       '@': path.resolve(__dirname, './src')
     }
   },
+  // Lets a Cloudflare tunnel reach the dev server, which listens only on this machine. Use `npm run dev -- --host` for the LAN.
+  server: { allowedHosts: ['.trycloudflare.com'] },
   test: {
     environment: 'jsdom',
     globals: true,

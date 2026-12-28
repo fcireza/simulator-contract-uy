@@ -4,14 +4,15 @@ import { useDarkModeContext } from '../../hooks/DarkModeContext';
 interface CollapsibleSectionProps {
   title: string;
   children: ReactNode;
-  /** Keeps the section open, so that an error inside it stays on screen */
+  /** Opens the section to show an error; it stays open once the error is gone, so the field is not lost mid-edit */
   forceOpen?: boolean;
 }
 
 export default function CollapsibleSection({ title, children, forceOpen = false }: CollapsibleSectionProps) {
   const { darkMode } = useDarkModeContext();
   const [isOpen, setIsOpen] = useState(false);
-  const expanded = isOpen || forceOpen;
+  if (forceOpen && !isOpen) setIsOpen(true);
+  const expanded = isOpen;
   const id = useId();
 
   return (

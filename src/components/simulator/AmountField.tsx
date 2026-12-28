@@ -30,7 +30,9 @@ export default function AmountField({
       ? convertCurrency(typed, rateValue, currency === 'UYU' ? 'toUYU' : 'toUSD')
       : NaN;
   const conversionError =
-    currency === 'UYU' && rateValue <= 0 ? 'No se puede convertir a UYU: tipo de cambio inválido' : undefined;
+    rateValue <= 0 && (currency === 'UYU' || amount.currency !== currency)
+      ? `No se puede convertir a ${currency}: tipo de cambio inválido`
+      : undefined;
 
   return (
     <TextField

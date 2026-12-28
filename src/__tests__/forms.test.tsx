@@ -187,7 +187,7 @@ describe.each(MODES)('forms (%s mode)', (mode) => {
 
     await waitFor(() => expect(field().value).toBe('41.42'));
     expect(screen.queryByText(/valor por defecto/)).toBeNull();
-    noResult(mode);
+    expect(screen.getByText(RESULT_TITLE[mode])).toBeTruthy();
   });
 
   it('keeps a rate edited by the user when the fetch answers later', async () => {
@@ -375,5 +375,37 @@ describe.each(MODES)('exchange rate decimals (%s mode)', (mode) => {
     await rate(user, '1.234,56');
     await calculate(user);
     expect(screen.getByText('Ingresá un tipo de cambio mayor que cero')).toBeTruthy();
+  });
+});
+
+describe.each(MODES)('while the form changes (%s mode)', (mode) => {
+  it('keeps the result and updates it when the exchange rate arrives late', async () => {
+    let respond: (response: Response) => void = () => {};
+    vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => (respond = resolve)));
+    const { user } = await renderApp(mode);
+    await calculate(user);
+    await showBreakdown(user);
+    expect(text()).toContain('$39,5 UYU/USD');
+    await act(async () => respond(new Response(JSON.stringify({ rates: { UYU: 41.42 } }))));
+    await waitFor(() => expect(text()).toContain('$41,42 UYU/USD'));
+    expect(screen.getByText(RESULT_TITLE[mode])).toBeTruthy();
+  });
+
+  it('keeps a section open while its invalid field is being corrected', async () => {
+    localStorage.setItem('simulator-useAccountant', 'true');
+    localStorage.setItem('simulator-accountantCost', '""');
+    const { user } = await renderApp(mode);
+    await calculate(user);
+    await user.type(screen.getByLabelText(/Costo.*Contador|Contador.*Costo/i), '7000');
+    expect(screen.getByLabelText<HTMLInputElement>(/Costo.*Contador|Contador.*Costo/i).value).toBe('7000');
+  });
+
+  it('says that pesos cannot be shown as dollars without a valid rate', async () => {
+    const { user } = await renderApp(mode);
+    await user.click(screen.getByRole('button', { name: 'Mostrar en pesos uruguayos' }));
+    await amount(user, mode, '120000');
+    await rate(user, '');
+    await user.click(screen.getByRole('button', { name: 'Mostrar en dólares' }));
+    expect(screen.getByText('No se puede convertir a USD: tipo de cambio inválido')).toBeTruthy();
   });
 });

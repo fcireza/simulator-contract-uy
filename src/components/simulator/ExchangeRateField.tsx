@@ -11,7 +11,11 @@ export default function ExchangeRateField({ rate, error }: ExchangeRateFieldProp
   const usingDefault = !rate.edited && (rate.loading || rate.error !== null);
   const source = rate.error
     ? `${rate.error} Podés editar el valor.`
-    : 'Valor obtenido de exchangerate-api.com. Editable manualmente.';
+    : rate.edited
+      ? 'Valor ingresado por vos.'
+      : rate.loading
+        ? 'Buscando la cotización en exchangerate-api.com. Podés editar el valor.'
+        : 'Valor obtenido de exchangerate-api.com. Editable manualmente.';
 
   return (
     <TextField

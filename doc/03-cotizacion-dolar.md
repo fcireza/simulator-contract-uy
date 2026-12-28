@@ -13,6 +13,7 @@ El simulador pide el valor del dólar al abrir la página y lo usa en el campo *
 ## Reglas
 
 - La consulta se corta si demora demasiado o si la persona cambia de página.
+- Si la cotización llega después de calcular, el resultado se actualiza solo.
 - Solo se acepta un número positivo. Cualquier otra respuesta cuenta como falla.
 - Si la persona edita el campo, su valor le gana a la cotización aunque esta llegue después.
 - En este campo la coma y el punto son siempre decimales: `39,125` es 39,125.

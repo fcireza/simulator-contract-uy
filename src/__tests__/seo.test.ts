@@ -5,6 +5,13 @@ import { ROUTE_PATHS, ROUTES, canonicalUrl, getHeadTags, renderHead } from '../s
 
 const publicFile = (name: string) => readFileSync(new URL(`../../public/${name}`, import.meta.url), 'utf8');
 
+const vercel = JSON.parse(readFileSync('vercel.json', 'utf8'));
+
+it('serves the prerendered pages at the published URLs', () => {
+  // The build writes guia.html and acerca.html; links, canonicals and sitemap have no extension
+  expect(vercel).toMatchObject({ cleanUrls: true, buildCommand: 'npm run build' });
+});
+
 describe('route metadata', () => {
   it('covers the three routes with unique title, description and canonical', () => {
     expect(ROUTE_PATHS).toEqual(['/', '/guia', '/acerca']);

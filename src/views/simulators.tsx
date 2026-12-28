@@ -7,7 +7,7 @@ import CurrencyToggle from '../components/ui/CurrencyToggle';
 import ThemeCard from '../components/ui/ThemeCard';
 import Dialog from '../components/ui/Dialog';
 import { useDarkModeContext } from '../hooks/DarkModeContext';
-import { buildRequest, useSimulationForm, type Mode } from '../hooks/useSimulationForm';
+import { buildRequest, useSimulationForm, type Mode, type SimulationRequest } from '../hooks/useSimulationForm';
 import { TAX_YEAR } from '../data/taxParameters';
 import { formatUyu } from '../utils/format';
 import {
@@ -20,7 +20,7 @@ import {
 } from '../utils/taxCalculator';
 
 /** A result together with the input it was calculated from */
-type Calculation = { signature: string; input: Omit<TaxCalculationInput, 'incomeUsd'> } & (
+type Calculation = { input: Omit<TaxCalculationInput, 'incomeUsd'> } & (
   | { mode: 'normal'; incomeUsd: number; result: TaxCalculationResult }
   | { mode: 'reverse'; result: ReverseCalculationResult }
 );
@@ -74,56 +74,62 @@ function ComparisonModal({ results, onClose, bpc }: ComparisonModalProps) {
   );
 }
 
+function runCalculation({ input, amountUsd }: SimulationRequest, mode: Mode): Calculation | null {
+  if (!input) return null;
+  return mode === 'normal'
+    ? { mode, input, incomeUsd: amountUsd, result: calculateNet({ ...input, incomeUsd: amountUsd }) }
+    : { mode, input, result: reverseCalculate({ ...input, targetNetUsd: amountUsd }) };
+}
+
 export default function Simulators() {
   const { darkMode } = useDarkModeContext();
   const form = useSimulationForm();
   const [mode, setMode] = useState<Mode>('normal');
   const [attempted, setAttempted] = useState(false);
-  const [calculation, setCalculation] = useState<Calculation | null>(null);
+  // What the person had entered on Calcular; null while there is no result
+  const [submitted, setSubmitted] = useState<{ signature: string } | null>(null);
   const [comparing, setComparing] = useState(false);
 
   const resultRef = useRef<HTMLDivElement>(null);
 
   // The button is below the result on wide screens and above it on phones: bring the net into view
   useEffect(() => {
-    if (!calculation) return;
+    if (!submitted) return;
     resultRef.current?.focus({ preventScroll: true });
     resultRef.current?.scrollIntoView?.({ block: 'start' });
-  }, [calculation]);
+  }, [submitted]);
 
   const currentYear = new Date().getFullYear();
   const request = buildRequest(form, mode, currentYear);
-  const signature = JSON.stringify([mode, request.input, request.amountUsd]);
+  const signature = JSON.stringify([
+    mode,
+    { ...request.input, exchangeRate: form.rate.edited ? form.rate.value : null },
+    mode === 'normal' ? form.income.value : form.target.value,
+  ]);
 
-  // Any change to the input drops the result and the comparison
-  if (calculation && calculation.signature !== signature) {
-    setCalculation(null);
+  // Any change made by the person drops the result. A fetched rate that arrives late only updates it.
+  if (submitted && submitted.signature !== signature) {
+    setSubmitted(null);
     setComparing(false);
   }
+  const calculation = submitted?.signature === signature ? runCalculation(request, mode) : null;
 
   const handleSubmit = () => {
     setAttempted(true);
-    if (!request.input) return;
-    const { input, amountUsd } = request;
-    const common = { signature, input };
-    setCalculation(
-      mode === 'normal'
-        ? { ...common, mode, incomeUsd: amountUsd, result: calculateNet({ ...input, incomeUsd: amountUsd }) }
-        : { ...common, mode, result: reverseCalculate({ ...input, targetNetUsd: amountUsd }) },
-    );
+    if (request.input) setSubmitted({ signature });
   };
 
   const selectMode = (next: Mode) => {
     setMode(next);
     setAttempted(false);
-    setCalculation(null);
+    setSubmitted(null);
     setComparing(false);
   };
 
   const handleClear = () => {
     form.clear();
     setAttempted(false);
-    setCalculation(null);
+    setSubmitted(null);
   };
 
   const formProps = {
