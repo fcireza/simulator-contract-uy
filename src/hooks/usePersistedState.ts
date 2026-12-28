@@ -1,4 +1,5 @@
 import { useState, useEffect, type Dispatch, type SetStateAction } from 'react';
+import { DARK_MODE_KEY } from './useDarkMode';
 
 // ── Batch write scheduler ──
 // All usePersistedState instances share a single debounced flush,
@@ -43,13 +44,19 @@ function scheduleWrite(key: string, value: string): void {
  * On mount: reads from localStorage, falls back to defaultValue.
  * On change: writes to localStorage (debounced ~500ms, batched across all instances).
  * Handles errors gracefully (localStorage unavailable, quota exceeded, corrupt data).
+ * `read` turns the stored JSON into a value, or returns undefined when its shape is wrong.
  */
-export default function usePersistedState<T>(key: string, defaultValue: T): [T, Dispatch<SetStateAction<T>>] {
+export default function usePersistedState<T>(
+  key: string,
+  defaultValue: T,
+  read?: (stored: unknown) => T | undefined,
+): [T, Dispatch<SetStateAction<T>>] {
   const [state, setState] = useState<T>(() => {
     try {
       const stored = localStorage.getItem(key);
       if (stored !== null) {
-        return JSON.parse(stored) as T;
+        const parsed: unknown = JSON.parse(stored);
+        return read ? (read(parsed) ?? defaultValue) : (parsed as T);
       }
     } catch {
       // Corrupt data or localStorage unavailable — fall back to default
@@ -76,25 +83,14 @@ export default function usePersistedState<T>(key: string, defaultValue: T): [T, 
 }
 
 /**
- * Clear a specific key from localStorage.
- */
-export function clearPersistedKey(key: string): void {
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    // Silently ignore
-  }
-}
-
-/**
- * Clear all simulator-persisted keys (prefixed with "simulator-").
+ * Clear all simulator-persisted keys (prefixed with "simulator-"), keeping the dark mode choice.
  */
 export function clearAllPersisted(): void {
   try {
     const keysToRemove: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key?.startsWith('simulator-')) {
+      if (key?.startsWith('simulator-') && key !== DARK_MODE_KEY) {
         keysToRemove.push(key);
       }
     }

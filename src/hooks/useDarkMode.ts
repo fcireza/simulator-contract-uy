@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 
-const DARK_MODE_KEY = 'simulator-it-dark-mode';
+export const DARK_MODE_KEY = 'simulator-it-dark-mode';
 
 export function useDarkMode() {
   const [darkMode, setDarkMode] = useState(() => {

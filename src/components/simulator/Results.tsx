@@ -1,41 +1,15 @@
-import { useState, useCallback, useRef, useEffect, type ReactNode } from 'react';
-import TaxBreakdown, { type TaxBreakdownData } from './TaxBreakdown';
+import { useState } from 'react';
+import TaxBreakdown from './TaxBreakdown';
+import EstimateNotices from './EstimateNotices';
+import type { TaxBreakdownData } from './taxLines';
 import ThemeCard from '../ui/ThemeCard';
-import { useDeviceDetect } from '../../hooks/useDeviceDetect';
+import Dialog from '../ui/Dialog';
+import Tooltip from '../ui/Tooltip';
 import { formatUyu, formatUsd } from '../../utils/format';
 import { useDarkModeContext } from '../../hooks/DarkModeContext';
-import { DEFAULT_BPC_2026 } from '../../utils/taxCalculator';
+import { quickGuide } from '../../data/guideData';
+import { TAX_YEAR } from '../../data/taxParameters';
 import { navigate } from '../../routing/router';
-
-interface InlineTooltipProps {
-  term: string;
-  explanation: string;
-  children: ReactNode;
-  onMobileTooltip?: (text: string) => void;
-}
-
-function InlineTooltip({ term, explanation, children, onMobileTooltip }: InlineTooltipProps) {
-  const isMobile = useDeviceDetect();
-
-  const handleClick = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault();
-      onMobileTooltip?.(term + ': ' + explanation);
-    },
-    [term, explanation, onMobileTooltip],
-  );
-
-  const inlineTitle = !isMobile ? term + ': ' + explanation : undefined;
-  const inlineClass =
-    'relative inline-block cursor-help border-b border-dotted' +
-    (isMobile ? '' : ' hover:text-accent');
-
-  return (
-    <span className={inlineClass} onClick={isMobile ? handleClick : undefined} title={inlineTitle}>
-      {children}
-    </span>
-  );
-}
 
 const REGIME_LABELS: Record<string, string> = {
   unipersonal: 'Unipersonal',
@@ -44,15 +18,17 @@ const REGIME_LABELS: Record<string, string> = {
 };
 
 const REGIME_DESCRIPTIONS: Record<string, string> = {
-  unipersonal: 'IRPF + BPS/FONASA — base imponible 70% del bruto',
-  'sas-con-caja': 'IRAE 25% + Caja Profesional ~22.5% — sobre utilidades presuntas',
-  'sas-sin-caja': 'IRAE 25% + BPS 7.5% + FONASA variable — sobre utilidades presuntas',
+  unipersonal: 'IRPF + BPS y FONASA; IRPF y FONASA sobre el 70% de lo facturado',
+  'sas-con-caja': 'IRAE y dividendos + Caja Profesional sobre sueldo ficto',
+  'sas-sin-caja': 'IRAE y dividendos + BPS y FONASA del administrador',
 };
 
 // --- Unified props for both simulation modes ---
 interface ResultsProps {
   // Core financial data
   grossIncomeUyu: number;
+  /** Required gross in USD (reverse mode) */
+  grossIncomeUsd?: number;
   netIncomeUyu: number;
   netIncomeUsd: number;
 
@@ -78,6 +54,7 @@ interface ResultsProps {
 
 export default function Results({
   grossIncomeUyu,
+  grossIncomeUsd = 0,
   netIncomeUyu,
   netIncomeUsd,
   taxData,
@@ -91,18 +68,8 @@ export default function Results({
   const { darkMode } = useDarkModeContext();
   const [infoModalOpen, setInfoModalOpen] = useState(false);
   const [showBreakdown, setShowBreakdown] = useState(false);
-  const [mobileTooltip, setMobileTooltip] = useState<string | null>(null);
-  const modalCloseRef = useRef<HTMLButtonElement>(null);
-
-  // Focus trap: auto-focus close button when modal opens
-  useEffect(() => {
-    if (infoModalOpen && modalCloseRef.current) {
-      modalCloseRef.current.focus();
-    }
-  }, [infoModalOpen]);
 
   // --- Computed values ---
-  const grossUsd = grossIncomeUyu / exchangeRate;
   const netPercent = grossIncomeUyu > 0 ? (netIncomeUyu / grossIncomeUyu) * 100 : 0;
 
   const totalTaxes =
@@ -110,9 +77,10 @@ export default function Results({
     (taxData.irpf ?? 0) +
     (taxData.cajaProfesional ?? 0) +
     (taxData.irae ?? 0) +
+    (taxData.dividendTax ?? 0) +
     (taxData.fondoSolidaridad ?? 0);
 
-  const totalServices = (taxData.accountantCost ?? 0) + (taxData.escribanaCost ?? 0) + (taxData.facturacionCost ?? 0);
+  const totalServices = (taxData.accountantCost ?? 0) + (taxData.facturacionCost ?? 0);
 
   const taxPercent = grossIncomeUyu > 0 ? (totalTaxes / grossIncomeUyu) * 100 : 0;
   const servicesPercent = grossIncomeUyu > 0 ? (totalServices / grossIncomeUyu) * 100 : 0;
@@ -121,7 +89,7 @@ export default function Results({
   const isReverse = mode === 'reverse';
   const highlightLabel = isReverse ? 'Ingreso Bruto Necesario' : 'Ingreso Neto Estimado';
   const highlightAmount = isReverse ? grossIncomeUyu : netIncomeUyu;
-  const highlightAmountUsd = isReverse ? grossUsd : netIncomeUsd;
+  const highlightAmountUsd = isReverse ? grossIncomeUsd : netIncomeUsd;
   const contextTitle = isReverse ? 'Simulación Inversa' : 'Simulación';
   const takeHomeLabel = isReverse ? 'del bruto se va en impuestos y gastos' : 'del bruto queda en tu bolsillo';
   const takeHomeValue = isReverse ? (100 - netPercent).toFixed(1) : netPercent.toFixed(1);
@@ -169,8 +137,17 @@ export default function Results({
             <span className="text-sm opacity-80">{takeHomeLabel}</span>
           </div>
         )}
-        <p className="text-xs opacity-70 mt-1">*Después de impuestos y gastos deducibles</p>
+        <p className="text-xs opacity-70 mt-1">*Después de impuestos, aportes y gastos mensuales</p>
       </div>
+
+      {netIncomeUyu === 0 && grossIncomeUyu > 0 && (
+        <p role="status" className={'text-sm ' + (darkMode ? 'text-yellow-300' : 'text-yellow-700')}>
+          Los aportes, impuestos y gastos superan lo facturado, por eso el neto figura en $0: la diferencia sale de tu
+          bolsillo.
+        </p>
+      )}
+
+      <EstimateNotices regimes={[regime]} />
 
       {/* ── 3. VISUAL BREAKDOWN BAR (3 segments) ── */}
       {grossIncomeUyu > 0 && (
@@ -289,6 +266,7 @@ export default function Results({
       <div className={'border-t pt-3 ' + (darkMode ? 'border-gray-700' : 'border-gray-200')}>
         <button
           type="button"
+          aria-expanded={showBreakdown}
           onClick={() => setShowBreakdown(!showBreakdown)}
           className={
             'w-full flex items-center justify-between text-sm font-medium ' +
@@ -311,10 +289,8 @@ export default function Results({
             <TaxBreakdown
               data={taxData}
               grossIncome={grossIncomeUyu}
-              netIncome={netIncomeUyu}
               exchangeRate={exchangeRate}
               darkMode={darkMode}
-              regime={regime}
               bpc={bpc}
               currency={currency}
             />
@@ -333,156 +309,55 @@ export default function Results({
 
       {/* ── INFO MODAL ── */}
       {infoModalOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-          onClick={() => setInfoModalOpen(false)}
-          onKeyDown={(e) => e.key === 'Escape' && setInfoModalOpen(false)}
+        <Dialog
+          label={`Guía de Impuestos ${TAX_YEAR}`}
+          onClose={() => setInfoModalOpen(false)}
+          overlayClassName="bg-black/50 z-50"
+          className={'max-w-lg max-h-[80vh] overflow-y-auto rounded-xl p-6 ' + modalContentBg}
         >
-          <div
-            className={'max-w-lg max-h-[80vh] overflow-y-auto rounded-xl p-6 ' + modalContentBg}
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Guía de Impuestos 2026"
-          >
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xl font-bold">Guía de Impuestos 2026</h3>
-              <button
-                type="button"
-                ref={modalCloseRef}
-                onClick={() => setInfoModalOpen(false)}
-                className={'text-2xl ' + closeBtnClass}
-                aria-label="Cerrar guía"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="space-y-4 text-sm max-h-[60vh] overflow-y-auto pr-2">
-              <div>
-                <h4 className="font-semibold">
-                  <InlineTooltip
-                    term="BPC"
-                    explanation="Base de Prestaciones y Cotizaciones"
-                    onMobileTooltip={setMobileTooltip}
-                  >
-                    BPC (Base de Prestaciones y Cotizaciones) 2026
-                  </InlineTooltip>
-                </h4>
-                <p>
-                  Base de Prestaciones y Cotizaciones: <strong>${DEFAULT_BPC_2026.toLocaleString()} UYU</strong>
-                </p>
-                <p>
-                  Tope BPS (15 BPC): <strong>${(15 * DEFAULT_BPC_2026).toLocaleString()} UYU</strong>
-                </p>
-              </div>
-
-              <div>
-                <h4 className="font-semibold">
-                  <InlineTooltip term="BPS" explanation="Banco de Previsión Social" onMobileTooltip={setMobileTooltip}>
-                    BPS (Banco de Previsión Social) +{' '}
-                    <InlineTooltip
-                      term="FONASA"
-                      explanation="Fondo Nacional de Salud"
-                      onMobileTooltip={setMobileTooltip}
-                    >
-                      FONASA (Fondo Nacional de Salud)
-                    </InlineTooltip>{' '}
-                    (Unipersonal)
-                  </InlineTooltip>
-                </h4>
-                <p>15% jubilación + tasa FONASA según ingresos y familia:</p>
-                <ul className="ml-4 list-disc">
-                  <li>Ingresos ≤ 2.5 BPC: FONASA 8%</li>
-                  <li>Ingresos &gt; 2.5 BPC: FONASA 9.5%</li>
-                  <li>Cónyuge: +2%</li>
-                  <li>Por hijo: +1.5%</li>
-                </ul>
-              </div>
-
-              <div>
-                <h4 className="font-semibold">
-                  <InlineTooltip
-                    term="IRPF"
-                    explanation="Impuesto a las Rentas de las Personas Físicas"
-                    onMobileTooltip={setMobileTooltip}
-                  >
-                    IRPF (Impuesto a las Rentas de las Personas Físicas)
-                  </InlineTooltip>
-                </h4>
-                <ul className="ml-4 list-disc">
-                  <li>0-7 BPC: 0%</li>
-                  <li>7-10 BPC: 10%</li>
-                  <li>10-15 BPC: 15%</li>
-                  <li>15-30 BPC: 24%</li>
-                  <li>30-50 BPC: 25%</li>
-                  <li>50-75 BPC: 27%</li>
-                  <li>75-115 BPC: 31%</li>
-                  <li>115+ BPC: 36%</li>
-                </ul>
-              </div>
-
-              <div>
-                <h4 className="font-semibold">Deducciones IRPF</h4>
-                <ul className="ml-4 list-disc">
-                  <li>Por hijo: $11,440 UYU/año</li>
-                  <li>Hijo con discapacidad: $22,880 UYU/año</li>
-                </ul>
-              </div>
-
-              <div>
-                <h4 className="font-semibold">
-                  <InlineTooltip
-                    term="Fondo de Solidaridad"
-                    explanation="Aporte para egresados de instituciones públicas"
-                    onMobileTooltip={setMobileTooltip}
-                  >
-                    Fondo de Solidaridad
-                  </InlineTooltip>
-                </h4>
-                <p>Aplica si:</p>
-                <ul className="ml-4 list-disc">
-                  <li>Graduado hace 5+ años</li>
-                  <li>Ingreso &gt; 8 BPC</li>
-                </ul>
-                <p>Monto: 0.5-2 BPC según ingreso</p>
-              </div>
-
-              <div className="pt-2 text-xs text-gray-500">
-                *Valores aproximados. Consultá un contador para precisión.
-              </div>
-            </div>
-
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-xl font-bold">Guía de Impuestos {TAX_YEAR}</h3>
             <button
               type="button"
-              onClick={() => {
-                setInfoModalOpen(false);
-                navigate('/guia');
-              }}
-              className={'w-full mt-4 py-3 px-4 rounded-lg font-medium ' + navBtnClass}
+              onClick={() => setInfoModalOpen(false)}
+              className={'text-2xl ' + closeBtnClass}
+              aria-label="Cerrar guía"
             >
-              Ver guía completa de impuestos →
+              ×
             </button>
           </div>
-        </div>
-      )}
 
-      {/* Mobile tooltip popup for accessibility */}
-      {mobileTooltip && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setMobileTooltip(null)}>
-          <div
-            className="bg-gray-900 text-white text-sm rounded-lg px-4 py-3 max-w-xs shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {mobileTooltip}
-            <button
-              className="block mt-2 text-xs text-gray-400 hover:text-white"
-              onClick={() => setMobileTooltip(null)}
-            >
-              Cerrar
-            </button>
+          <div className="space-y-4 text-sm max-h-[60vh] overflow-y-auto pr-2">
+            {quickGuide.map(({ term, explanation, title, lines }) => (
+              <div key={term}>
+                <h4 className="font-semibold">
+                  <Tooltip content={explanation}>
+                    <span className="border-b border-dotted">{term}</span>
+                  </Tooltip>{' '}
+                  {title}
+                </h4>
+                <ul className="ml-4 list-disc">
+                  {lines.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+
+            <div className="pt-2 text-xs text-gray-500">*Valores estimados. Confirmalos con un contador.</div>
           </div>
-        </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setInfoModalOpen(false);
+              navigate('/guia');
+            }}
+            className={'w-full mt-4 py-3 px-4 rounded-lg font-medium ' + navBtnClass}
+          >
+            Ver guía completa de impuestos →
+          </button>
+        </Dialog>
       )}
     </ThemeCard>
   );

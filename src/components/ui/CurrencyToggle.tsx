@@ -2,10 +2,10 @@ import { useDarkModeContext } from '../../hooks/DarkModeContext';
 
 interface CurrencyToggleProps {
   currency: 'USD' | 'UYU';
-  onToggle: () => void;
+  onSelect: (currency: 'USD' | 'UYU') => void;
 }
 
-export default function CurrencyToggle({ currency, onToggle }: CurrencyToggleProps) {
+export default function CurrencyToggle({ currency, onSelect }: CurrencyToggleProps) {
   const { darkMode } = useDarkModeContext();
 
   const btnClass = (btnCurrency: 'USD' | 'UYU') =>
@@ -24,7 +24,7 @@ export default function CurrencyToggle({ currency, onToggle }: CurrencyTogglePro
       <div className={`${darkMode ? 'bg-gray-700' : 'bg-gray-100'} rounded-lg p-1 shadow-sm flex`}>
         <button
           type="button"
-          onClick={onToggle}
+          onClick={() => onSelect('USD')}
           aria-pressed={currency === 'USD'}
           aria-label="Mostrar en dólares"
           className={btnClass('USD')}
@@ -33,7 +33,7 @@ export default function CurrencyToggle({ currency, onToggle }: CurrencyTogglePro
         </button>
         <button
           type="button"
-          onClick={onToggle}
+          onClick={() => onSelect('UYU')}
           aria-pressed={currency === 'UYU'}
           aria-label="Mostrar en pesos uruguayos"
           className={btnClass('UYU')}

@@ -1,8 +1,8 @@
 import { formatUyu } from '../../utils/format';
-import type { FamilyDetail } from './TaxBreakdown';
+import type { TaxCalculationResult } from '../../utils/taxCalculator';
 
 interface FamilySurchargeDetailProps {
-  familyDetail: FamilyDetail;
+  familyDetail: NonNullable<TaxCalculationResult['familyDetail']>;
   darkMode: boolean;
 }
 

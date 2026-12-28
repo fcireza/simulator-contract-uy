@@ -4,34 +4,22 @@ interface TaxLineItemProps {
   label: string;
   value: number;
   darkMode: boolean;
-  indent?: boolean;
-  color?: 'red' | 'green' | 'default';
-  subtitle?: string;
+  /** Sign shown before the amount */
+  sign?: '-' | '+' | '';
+  note?: string;
 }
 
-export default function TaxLineItem({
-  label,
-  value,
-  darkMode,
-  indent = false,
-  color = 'default',
-  subtitle,
-}: TaxLineItemProps) {
-  const valueColorClass = color === 'red' ? 'text-red-400' : color === 'green' ? 'text-green-400' : '';
-  const prefix = color !== 'default' ? '-' : '';
-
+export default function TaxLineItem({ label, value, darkMode, sign = '', note }: TaxLineItemProps) {
   return (
-    <div
-      className={`flex justify-between items-center py-2 border-b ${darkMode ? 'border-gray-700' : 'border-gray-200'} ${indent ? 'ml-2' : ''}`}
-    >
-      <span className={`${darkMode ? 'text-gray-300' : 'text-gray-600'} ${indent ? 'text-sm' : ''}`}>
-        {label}
-        {subtitle && <span className={`ml-1 text-xs ${darkMode ? 'text-primary-400' : 'text-primary-600'}`}>{subtitle}</span>}
-      </span>
-      <span className={`font-medium ${valueColorClass}`}>
-        {prefix}
-        {formatUyu(value)}
-      </span>
+    <div data-line className={`py-2 border-b ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
+      <div className="flex justify-between items-center gap-2">
+        <span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>{label}</span>
+        <span className={`font-medium ${sign === '-' && value > 0 ? 'text-red-400' : ''}`}>
+          {value > 0 ? sign : ''}
+          {formatUyu(value)}
+        </span>
+      </div>
+      {note && <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{note}</p>}
     </div>
   );
 }

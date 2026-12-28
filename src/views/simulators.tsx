@@ -1,42 +1,29 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import Inputs from '../components/simulator/Inputs';
 import Results from '../components/simulator/Results';
 import ReverseSim from '../components/simulator/ReverseSim';
 import RegimeComparison from '../components/simulator/RegimeComparison';
 import CurrencyToggle from '../components/ui/CurrencyToggle';
 import ThemeCard from '../components/ui/ThemeCard';
-import { useExchangeRate } from '../hooks/useExchangeRate';
+import Dialog from '../components/ui/Dialog';
 import { useDarkModeContext } from '../hooks/DarkModeContext';
-import usePersistedState from '../hooks/usePersistedState';
+import { buildRequest, useSimulationForm, type Mode } from '../hooks/useSimulationForm';
+import { TAX_YEAR } from '../data/taxParameters';
+import { formatUyu } from '../utils/format';
 import {
   calculateNet,
   reverseCalculate,
   compareRegimes,
+  type TaxCalculationInput,
   type TaxCalculationResult,
-  type TaxRegime,
-  type FamilySituation,
-  type IraeExemption,
   type ReverseCalculationResult,
-  type ReverseCalculationInput,
-  DEFAULT_FAMILY,
 } from '../utils/taxCalculator';
 
-type Mode = 'normal' | 'reverse';
-
-interface CalculatorInput {
-  incomeUsd: number;
-  exchangeRate: number;
-  clientType: 'local' | 'exterior';
-  regime: 'unipersonal' | 'sas';
-  useAccountant: boolean;
-  useEscribana: boolean;
-  useFacturacion: boolean;
-  accountantCost?: number;
-  escribanaCost?: number;
-  facturacionCost?: number;
-  iraeExemption?: IraeExemption;
-  bpc?: number;
-}
+/** A result together with the input it was calculated from */
+type Calculation = { signature: string; input: Omit<TaxCalculationInput, 'incomeUsd'> } & (
+  | { mode: 'normal'; incomeUsd: number; result: TaxCalculationResult }
+  | { mode: 'reverse'; result: ReverseCalculationResult }
+);
 
 interface ComparisonModalProps {
   results: TaxCalculationResult[];
@@ -46,236 +33,133 @@ interface ComparisonModalProps {
 
 function ComparisonModal({ results, onClose, bpc }: ComparisonModalProps) {
   const { darkMode } = useDarkModeContext();
-  const closeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (closeRef.current) {
-      closeRef.current.focus();
-    }
-  }, []);
 
   return (
-    <div
-      className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4"
-      onClick={onClose}
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}
+    <Dialog
+      label="Comparación de Regímenes"
+      onClose={onClose}
+      overlayClassName="bg-black/75 z-50"
+      className={`max-w-4xl w-full max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl ${darkMode ? 'bg-gray-800' : 'bg-white'}`}
     >
       <div
-        className={`max-w-4xl w-full max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl ${darkMode ? 'bg-gray-800' : 'bg-white'}`}
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Comparación de Regímenes"
+        className={`sticky top-0 flex justify-between items-center p-6 border-b ${darkMode ? 'border-gray-700 bg-gray-800' : 'border-gray-200 bg-white'}`}
       >
-        <div
-          className={`sticky top-0 flex justify-between items-center p-6 border-b ${darkMode ? 'border-gray-700 bg-gray-800' : 'border-gray-200 bg-white'}`}
+        <div>
+          <h2 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+            Comparación de Regímenes
+          </h2>
+          {bpc !== undefined && (
+            <p className={`text-sm mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>BPC: {formatUyu(bpc)}</p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className={`p-2 rounded-lg transition-colors ${
+            darkMode
+              ? 'hover:bg-gray-700 text-gray-400 hover:text-white'
+              : 'hover:bg-gray-100 text-gray-500 hover:text-gray-900'
+          }`}
+          aria-label="Cerrar comparación"
         >
-          <div>
-            <h2 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-              Comparación de Regímenes
-            </h2>
-            {bpc !== undefined && (
-              <p className={`text-sm mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                BPC: ${bpc.toLocaleString()} UYU
-              </p>
-            )}
-          </div>
-          <button
-            ref={closeRef}
-            onClick={onClose}
-            className={`p-2 rounded-lg transition-colors ${
-              darkMode
-                ? 'hover:bg-gray-700 text-gray-400 hover:text-white'
-                : 'hover:bg-gray-100 text-gray-500 hover:text-gray-900'
-            }`}
-            aria-label="Cerrar comparación"
-          >
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-        <div className="p-6">
-          <RegimeComparison results={results} />
-        </div>
+          <svg aria-hidden="true" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
-    </div>
+      <div className="p-6">
+        <RegimeComparison results={results} />
+      </div>
+    </Dialog>
   );
 }
 
 export default function Simulators() {
   const { darkMode } = useDarkModeContext();
+  const form = useSimulationForm();
   const [mode, setMode] = useState<Mode>('normal');
-  const [resetKey, setResetKey] = useState(0);
-  const [currency, setCurrency] = usePersistedState<'USD' | 'UYU'>('simulator-currency', 'USD');
+  const [attempted, setAttempted] = useState(false);
+  const [calculation, setCalculation] = useState<Calculation | null>(null);
+  const [comparing, setComparing] = useState(false);
 
-  // Exchange rate
-  const { rate: fetchedRate, loading: rateLoading, error: rateError } = useExchangeRate(39.5);
-  const [exchangeRateManual, setExchangeRateManual] = useState<number | null>(null);
-  const exchangeRate = exchangeRateManual ?? fetchedRate;
+  const currentYear = new Date().getFullYear();
+  const request = buildRequest(form, mode, currentYear);
+  const signature = JSON.stringify([mode, request.input, request.amountUsd]);
 
-  // Simulator settings
-  const [regime, setRegime] = usePersistedState<TaxRegime>('simulator-regime', 'unipersonal');
-  const [isUniversityProfessional, setIsUniversityProfessional] = usePersistedState<boolean>(
-    'simulator-isUniversityProfessional',
-    false,
-  );
-  const [family, setFamily] = usePersistedState<FamilySituation>('simulator-family', DEFAULT_FAMILY);
+  // Any change to the input drops the result and the comparison
+  if (calculation && calculation.signature !== signature) {
+    setCalculation(null);
+    setComparing(false);
+  }
 
-  // Results
-  const [result, setResult] = useState<TaxCalculationResult | null>(null);
-  const [reverseResult, setReverseResult] = useState<ReverseCalculationResult | null>(null);
-  const [comparisonResults, setComparisonResults] = useState<TaxCalculationResult[] | null>(null);
-  const [isComparisonModalOpen, setIsComparisonModalOpen] = useState(false);
-  const [lastInput, setLastInput] = useState<(CalculatorInput & { family?: FamilySituation }) | null>(null);
-  const [reverseBpc, setReverseBpc] = useState<number | undefined>();
+  const handleSubmit = () => {
+    setAttempted(true);
+    if (!request.input) return;
+    const { input, amountUsd } = request;
+    const common = { signature, input };
+    setCalculation(
+      mode === 'normal'
+        ? { ...common, mode, incomeUsd: amountUsd, result: calculateNet({ ...input, incomeUsd: amountUsd }) }
+        : { ...common, mode, result: reverseCalculate({ ...input, targetNetUsd: amountUsd }) },
+    );
+  };
 
-  // ── Handlers ──
+  const selectMode = (next: Mode) => {
+    setMode(next);
+    setAttempted(false);
+    setCalculation(null);
+    setComparing(false);
+  };
 
-  const handleCalculate = useCallback(
-    (inputs: CalculatorInput) => {
-      setExchangeRateManual(inputs.exchangeRate);
+  const handleClear = () => {
+    form.clear();
+    setAttempted(false);
+    setCalculation(null);
+  };
 
-      const detailedRegime: TaxRegime =
-        inputs.regime === 'unipersonal' ? 'unipersonal' : isUniversityProfessional ? 'sas-con-caja' : 'sas-sin-caja';
+  const formProps = {
+    form,
+    errors: attempted ? request.errors : {},
+    onSubmit: handleSubmit,
+    onClear: handleClear,
+  };
 
-      setRegime(detailedRegime);
-      setLastInput(inputs);
-
-      const calcResult = calculateNet({
-        incomeUsd: inputs.incomeUsd,
-        exchangeRate: inputs.exchangeRate,
-        clientType: inputs.clientType,
-        regime: detailedRegime,
-        useAccountant: inputs.useAccountant,
-        useEscribana: inputs.useEscribana,
-        useFacturacion: inputs.useFacturacion,
-        accountantCost: inputs.accountantCost,
-        escribanaCost: inputs.escribanaCost,
-        facturacionCost: inputs.facturacionCost,
-        family,
-        iraeExemption: inputs.iraeExemption,
-        bpc: inputs.bpc,
-      });
-      setResult(calcResult);
-      setReverseResult(null);
-      setComparisonResults(null);
-    },
-    [isUniversityProfessional, family, setRegime],
-  );
-
-  const handleReverseCalculate = useCallback((input: ReverseCalculationInput) => {
-    const revResult = reverseCalculate(input);
-    setReverseResult(revResult);
-    setReverseBpc(input.bpc);
-    setResult(null);
-  }, []);
-
-  const handleRegimeChange = useCallback((newRegime: TaxRegime) => {
-    setRegime(newRegime);
-    if (newRegime === 'unipersonal') {
-      setIsUniversityProfessional(false);
-    }
-    setResult(null);
-    setReverseResult(null);
-  }, [setRegime, setIsUniversityProfessional]);
-
-  const handleProfessionalChange = useCallback(
-    (value: boolean) => {
-      setIsUniversityProfessional(value);
-      if (regime !== 'unipersonal') {
-        setRegime(value ? 'sas-con-caja' : 'sas-sin-caja');
-      }
-      setResult(null);
-      setReverseResult(null);
-    },
-    [regime, setIsUniversityProfessional, setRegime],
-  );
-
-  const handleFamilyChange = useCallback((newFamily: FamilySituation) => {
-    setFamily(newFamily);
-  }, [setFamily]);
-
-  const handleCompare = useCallback(() => {
-    if (!lastInput) return;
-    const comparison = compareRegimes({
-      incomeUsd: lastInput.incomeUsd,
-      exchangeRate: lastInput.exchangeRate,
-      clientType: lastInput.clientType,
-      useAccountant: lastInput.useAccountant,
-      useEscribana: lastInput.useEscribana,
-      useFacturacion: lastInput.useFacturacion,
-      accountantCost: lastInput.accountantCost,
-      escribanaCost: lastInput.escribanaCost,
-      facturacionCost: lastInput.facturacionCost,
-      family,
-      iraeExemption: lastInput.iraeExemption,
-      bpc: lastInput.bpc,
-    });
-    setComparisonResults(comparison);
-    setIsComparisonModalOpen(true);
-  }, [lastInput, family]);
-
-  const handleClearPersisted = useCallback(() => {
-    setRegime('unipersonal');
-    setIsUniversityProfessional(false);
-    setFamily(DEFAULT_FAMILY);
-    setExchangeRateManual(null);
-    setResult(null);
-    setReverseResult(null);
-    setLastInput(null);
-    setCurrency('USD');
-    setResetKey((k) => k + 1);
-  }, [setRegime, setIsUniversityProfessional, setFamily, setExchangeRateManual, setCurrency]);
-
-  const handleCurrencyToggle = useCallback(() => {
-    setCurrency((prev) => (prev === 'USD' ? 'UYU' : 'USD'));
-  }, [setCurrency]);
-
-  // ── JSX ──
+  const modeClass = (value: Mode, activeClass: string) =>
+    `px-6 py-2 rounded-md font-medium transition-colors ${
+      mode === value ? activeClass : darkMode ? 'text-gray-300 hover:text-white' : 'text-gray-600 hover:text-gray-800'
+    }`;
 
   return (
     <>
       <div className="text-center mb-8">
         <h1 className="text-4xl font-bold mb-2">Simulador de Ingresos</h1>
         <p className={darkMode ? 'text-gray-300' : 'text-gray-600'}>
-          Calcula tu ingreso neto como contractor IT en Uruguay
+          Calculá tu ingreso neto como contractor IT en Uruguay
         </p>
+        {currentYear > TAX_YEAR && (
+          <p className={`text-sm mt-2 ${darkMode ? 'text-yellow-300' : 'text-yellow-700'}`}>
+            Los valores usados son de {TAX_YEAR} (BPC, BFC, CPE y tasas). Confirmá los vigentes antes de decidir.
+          </p>
+        )}
       </div>
 
       <div className="flex justify-center mb-6">
         <div className="flex flex-col md:flex-row items-center gap-4">
-          <CurrencyToggle currency={currency} onToggle={handleCurrencyToggle} />
+          <CurrencyToggle currency={form.currency.value} onSelect={form.currency.set} />
           <div className={`${darkMode ? 'bg-primary-800' : 'bg-white'} rounded-lg p-1 shadow-md flex`}>
             <button
-              onClick={() => {
-                setMode('normal');
-                setResult(null);
-                setReverseResult(null);
-              }}
-              className={`px-6 py-2 rounded-md font-medium transition-colors ${
-                mode === 'normal'
-                  ? 'bg-primary-600 text-white'
-                  : darkMode
-                    ? 'text-gray-300 hover:text-white'
-                    : 'text-gray-600 hover:text-gray-800'
-              }`}
+              type="button"
+              aria-pressed={mode === 'normal'}
+              onClick={() => selectMode('normal')}
+              className={modeClass('normal', 'bg-primary-600 text-white')}
             >
               Simulación Normal
             </button>
             <button
-              onClick={() => {
-                setMode('reverse');
-                setResult(null);
-                setReverseResult(null);
-              }}
-              className={`px-6 py-2 rounded-md font-medium transition-colors ${
-                mode === 'reverse'
-                  ? 'bg-accent text-primary-800'
-                  : darkMode
-                    ? 'text-gray-300 hover:text-white'
-                    : 'text-gray-600 hover:text-gray-800'
-              }`}
+              type="button"
+              aria-pressed={mode === 'reverse'}
+              onClick={() => selectMode('reverse')}
+              className={modeClass('reverse', 'bg-accent text-primary-800')}
             >
               Simulación Inversa
             </button>
@@ -284,101 +168,36 @@ export default function Simulators() {
       </div>
 
       <div className={`grid md:grid-cols-2 gap-6 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-        <div>
-          {mode === 'normal' ? (
-            <Inputs
-              key={resetKey}
-              onCalculate={handleCalculate}
-              mode={mode}
-              regime={regime}
-              onRegimeChange={handleRegimeChange}
-              isUniversityProfessional={isUniversityProfessional}
-              onProfessionalChange={handleProfessionalChange}
-              family={family}
-              onFamilyChange={handleFamilyChange}
-              exchangeRate={exchangeRate}
-              exchangeRateLoading={rateLoading}
-              exchangeRateError={rateError}
-              onClearPersisted={handleClearPersisted}
-              currency={currency}
-            />
-          ) : (
-            <ReverseSim
-              key={resetKey}
-              onCalculate={handleReverseCalculate}
-              isUniversityProfessional={isUniversityProfessional}
-              onProfessionalChange={handleProfessionalChange}
-              family={family}
-              onFamilyChange={handleFamilyChange}
-              exchangeRate={exchangeRate}
-              exchangeRateLoading={rateLoading}
-              exchangeRateError={rateError}
-              onClearPersisted={handleClearPersisted}
-              currency={currency}
-            />
-          )}
-        </div>
+        <div>{mode === 'normal' ? <Inputs {...formProps} /> : <ReverseSim {...formProps} />}</div>
 
         <div>
-          {result ? (
+          {calculation ? (
             <Results
-              grossIncomeUyu={result.incomeUyu}
-              netIncomeUyu={result.netUyu}
-              netIncomeUsd={result.netUsd}
-              taxData={result}
-              exchangeRate={exchangeRate}
-              regime={regime}
-              mode="normal"
-              onCompare={handleCompare}
-              bpc={lastInput?.bpc}
-              currency={currency}
+              grossIncomeUyu={calculation.result.incomeUyu}
+              grossIncomeUsd={calculation.mode === 'reverse' ? calculation.result.requiredGrossUsd : undefined}
+              netIncomeUyu={calculation.result.netUyu}
+              netIncomeUsd={calculation.result.netUsd}
+              taxData={calculation.result}
+              exchangeRate={calculation.input.exchangeRate}
+              regime={calculation.input.regime}
+              mode={calculation.mode}
+              onCompare={calculation.mode === 'normal' ? () => setComparing(true) : undefined}
+              bpc={calculation.input.bpc}
+              currency={form.currency.value}
             />
-          ) : reverseResult ? (
-            (() => {
-              const reverseRegime: 'unipersonal' | 'sas-con-caja' | 'sas-sin-caja' =
-                (reverseResult.cajaProfesional ?? 0) > 0
-                  ? 'sas-con-caja'
-                  : (reverseResult.irae ?? 0) > 0 || reverseResult.iraeExemptionApplied
-                    ? 'sas-sin-caja'
-                    : 'unipersonal';
-              const netIncomeUyu =
-                reverseResult.requiredGrossUyu -
-                (reverseResult.bpsFonasa ?? 0) -
-                (reverseResult.irpf ?? 0) -
-                (reverseResult.cajaProfesional ?? 0) -
-                (reverseResult.irae ?? 0) -
-                (reverseResult.fondoSolidaridad ?? 0) -
-                (reverseResult.accountantCost ?? 0) -
-                (reverseResult.escribanaCost ?? 0) -
-                (reverseResult.facturacionCost ?? 0);
-              const netIncomeUsd = netIncomeUyu / exchangeRate;
-              return (
-                <Results
-                  grossIncomeUyu={reverseResult.requiredGrossUyu}
-                  netIncomeUyu={netIncomeUyu}
-                  netIncomeUsd={netIncomeUsd}
-                  taxData={reverseResult}
-                  exchangeRate={exchangeRate}
-                  regime={reverseRegime}
-                  mode="reverse"
-                  bpc={reverseBpc}
-                  currency={currency}
-                />
-              );
-            })()
           ) : (
             <ThemeCard className="text-center">
               <p className={darkMode ? 'text-gray-400' : 'text-gray-500'}>
-                Ingresá los datos y presioná "Calcular" para ver los resultados
+                Ingresá los datos y presioná &quot;Calcular&quot; para ver los resultados
               </p>
             </ThemeCard>
           )}
 
-          {isComparisonModalOpen && comparisonResults && (
+          {comparing && calculation?.mode === 'normal' && (
             <ComparisonModal
-              results={comparisonResults}
-              onClose={() => setIsComparisonModalOpen(false)}
-              bpc={lastInput?.bpc}
+              results={compareRegimes({ ...calculation.input, incomeUsd: calculation.incomeUsd })}
+              onClose={() => setComparing(false)}
+              bpc={calculation.input.bpc}
             />
           )}
         </div>

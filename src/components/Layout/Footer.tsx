@@ -1,6 +1,7 @@
 import Logo from '../ui/Logo';
 import { useDarkModeContext } from '../../hooks/DarkModeContext';
 import Link from '../../routing/Link';
+import { TAX_YEAR } from '../../data/taxParameters';
 
 export default function Footer() {
   const { darkMode } = useDarkModeContext();
@@ -41,7 +42,7 @@ export default function Footer() {
 
           {/* Column 4: Social Links */}
           <div className="flex flex-col items-center sm:items-end order-4">
-            <p className={`text-sm font-medium ${textClass} mb-2`}>Sígueme en:</p>
+            <p className={`text-sm font-medium ${textClass} mb-2`}>Seguime en:</p>
             <div className="flex space-x-4">
               <a
                 href="https://github.com/fcireza/simulator-contract-uy"
@@ -112,7 +113,7 @@ export default function Footer() {
             .
           </p>
           <p className={`text-xs mt-2 ${darkMode ? 'text-gray-600' : 'text-gray-400'}`}>
-            Versión Beta • Actualizado Mayo 2026
+            Versión Beta • Valores {TAX_YEAR}
           </p>
         </div>
       </div>

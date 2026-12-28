@@ -1,4 +1,6 @@
 import { useDarkModeContext } from '../hooks/DarkModeContext';
+import { IRPF_BRACKETS, SOLIDARITY_FUND, TAX_YEAR } from '../data/taxParameters';
+import { formatPercent } from '../utils/format';
 
 const features = [
   {
@@ -12,8 +14,8 @@ const features = [
         />
       </svg>
     ),
-    title: 'Cálculos 2026',
-    description: 'Basado en valores oficiales de BPS, DGI, FONASA y Fondo de Solidaridad actualizados a 2026.',
+    title: `Cálculos ${TAX_YEAR}`,
+    description: `Estimaciones con los valores de ${TAX_YEAR} de BPS, DGI, FONASA y Fondo de Solidaridad.`,
   },
   {
     icon: (
@@ -27,7 +29,7 @@ const features = [
       </svg>
     ),
     title: '3 Regímenes',
-    description: 'Compara Unipersonal, SAS CON/SIN caja profesional para ver cuál te conviene más.',
+    description: 'Compará Unipersonal y SAS con o sin Caja Profesional.',
   },
   {
     icon: (
@@ -54,8 +56,8 @@ const features = [
         />
       </svg>
     ),
-    title: '8 Tramos IRPF',
-    description: 'Sistema progresivo de 8 tramos (0% a 36%) con deducibles por hijos y discapacidad.',
+    title: `${IRPF_BRACKETS.length} Tramos IRPF`,
+    description: `Escala progresiva de ${formatPercent(IRPF_BRACKETS[0].rate)} a ${formatPercent(IRPF_BRACKETS[IRPF_BRACKETS.length - 1].rate)}, con deducciones por aportes e hijos.`,
   },
   {
     icon: (
@@ -111,7 +113,7 @@ const features = [
       </svg>
     ),
     title: 'Fondo de Solidaridad',
-    description: 'Cálculo automático para graduados 5+ años con ingresos >8 BPC.',
+    description: `Según la carrera y los años desde el egreso, desde el año ${SOLIDARITY_FUND.firstYear} y con más de ${SOLIDARITY_FUND.minIncomeBpc} BPC.`,
   },
 ];
 
@@ -206,13 +208,10 @@ export default function About() {
         </h2>
         <p className="text-sm">
           Este simulador es una <span className="font-medium">herramienta informativa</span> y NO sustituye el
-          asesoramiento fiscal profesional. Los cálculos son aproximados (precisión estimada ±10%) y pueden variar según
-          tu situación particular.
+          asesoramiento fiscal profesional. Los cálculos son estimaciones y pueden variar según tu situación particular.
         </p>
         <p className="text-sm mt-2">
-          Para decisiones fiscales importantes,{' '}
-          <span className="font-medium">siempre consultar con un contador habilitado</span> por el Colegio de Contadores
-          del Uruguay.
+          Para decisiones fiscales importantes, <span className="font-medium">consultá siempre con un contador</span>.
         </p>
       </div>
       <br />

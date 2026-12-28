@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import Results from '../Results';
-import type { TaxBreakdownData } from '../TaxBreakdown';
+import type { TaxBreakdownData } from '../taxLines';
 
 // Mock dark mode context
 vi.mock('../../../hooks/DarkModeContext', () => ({
@@ -28,6 +28,7 @@ function renderResults(overrides?: {
   grossIncomeUyu?: number;
   netIncomeUyu?: number;
   netIncomeUsd?: number;
+  grossIncomeUsd?: number;
   taxData?: TaxBreakdownData;
   exchangeRate?: number;
   regime?: 'unipersonal' | 'sas-con-caja' | 'sas-sin-caja';
@@ -41,6 +42,7 @@ function renderResults(overrides?: {
       grossIncomeUyu={overrides?.grossIncomeUyu ?? 100000}
       netIncomeUyu={overrides?.netIncomeUyu ?? 75000}
       netIncomeUsd={overrides?.netIncomeUsd ?? 1875}
+      grossIncomeUsd={overrides?.grossIncomeUsd}
       taxData={overrides?.taxData ?? defaultTaxData}
       exchangeRate={overrides?.exchangeRate ?? 40}
       regime={overrides?.regime ?? 'unipersonal'}
@@ -67,7 +69,7 @@ describe('Results — Basic rendering', () => {
     renderResults({ regime: 'unipersonal' });
 
     expect(screen.getByText('Unipersonal')).toBeTruthy();
-    expect(screen.getByText(/IRPF \+ BPS\/FONASA/)).toBeTruthy();
+    expect(screen.getByText(/IRPF \+ BPS y FONASA/)).toBeTruthy();
   });
 
   it('should render SAS con Caja label', () => {
@@ -98,7 +100,7 @@ describe('Results — Highlight card', () => {
   });
 
   it('should show gross income as primary in reverse mode', () => {
-    renderResults({ mode: 'reverse', grossIncomeUyu: 130000, netIncomeUyu: 75000 });
+    renderResults({ mode: 'reverse', grossIncomeUyu: 130000, grossIncomeUsd: 3250, netIncomeUyu: 75000 });
 
     // 'US$ 3,250' appears in the highlight card (context header no longer shows amount)
     const usdElements = screen.getAllByText(/US\$ 3,250/);
@@ -228,7 +230,7 @@ describe('Results — Breakdown bar', () => {
       taxData: {
         ...defaultTaxData,
         accountantCost: 5000,
-        escribanaCost: 3000,
+        escribanaOneOff: 3000,
         facturacionCost: 2000,
       },
     });
@@ -408,9 +410,7 @@ describe('Results — BPC display in breakdown', () => {
 
     fireEvent.click(screen.getByText('Ver desglose detallado'));
 
-    // TaxBreakdown renders: ${(bpc ?? DEFAULT_BPC_2026).toLocaleString()} UYU
-    // toLocaleString() defaults to en-US → comma separator
-    expect(screen.getByText('$7,000 UYU')).toBeTruthy();
+    expect(screen.getByText('$7.000 UYU')).toBeTruthy();
   });
 
   it('should show default BPC when custom BPC is not provided', () => {
@@ -418,7 +418,6 @@ describe('Results — BPC display in breakdown', () => {
 
     fireEvent.click(screen.getByText('Ver desglose detallado'));
 
-    // Default BPC is 6864 → toLocaleString() = '6,864'
-    expect(screen.getByText('$6,864 UYU')).toBeTruthy();
+    expect(screen.getByText('$6.864 UYU')).toBeTruthy();
   });
 });

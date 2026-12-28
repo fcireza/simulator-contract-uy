@@ -1,5 +1,6 @@
-import { formatUyu } from '../../utils/format';
-import type { TaxBreakdownData } from './TaxBreakdown';
+import { formatUyu, formatPercent } from '../../utils/format';
+import { BPS, IRPF_DEDUCTIONS, NOTIONAL_INCOME_SHARE } from '../../data/taxParameters';
+import type { TaxBreakdownData } from './taxLines';
 
 interface IrpfDeductionDetailProps {
   data: TaxBreakdownData;
@@ -7,34 +8,32 @@ interface IrpfDeductionDetailProps {
 }
 
 export default function IrpfDeductionDetail({ data, darkMode }: IrpfDeductionDetailProps) {
-  if (
-    !data.appliedIrpfBracket &&
-    (data.familyDetail?.childDeduction ?? 0) <= 0 &&
-    (data.familyDetail?.disabledChildDeduction ?? 0) <= 0
-  ) {
-    return null;
-  }
+  const textClass = darkMode ? 'text-gray-400' : 'text-gray-500';
+  const row = (label: string, value?: string) => (
+    <div data-line className={`flex justify-between gap-2 text-sm ${textClass}`}>
+      <span>{label}</span>
+      {value !== undefined && <span>{value}</span>}
+    </div>
+  );
+  const childDeduction = data.familyDetail?.childDeduction ?? 0;
+  const disabledChildDeduction = data.familyDetail?.disabledChildDeduction ?? 0;
 
   return (
-    <div className="ml-5 py-2 space-y-1 border-l-2 border-gray-300 dark:border-gray-600 pl-3">
-      {data.appliedIrpfBracket && (
-        <div className={`flex justify-between text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-          <span>• Tramo aplicado: {data.appliedIrpfBracket.label}</span>
-          <span className="text-red-400">-{formatUyu(data.irpf ?? 0)}</span>
-        </div>
+    <>
+      <p className={`text-xs ${textClass}`}>
+        Se aplica la escala al {formatPercent(NOTIONAL_INCOME_SHARE)} del bruto y se resta el{' '}
+        {formatPercent(IRPF_DEDUCTIONS.rate)} de las deducciones, o el {formatPercent(IRPF_DEDUCTIONS.highIncomeRate)}{' '}
+        si el bruto supera {IRPF_DEDUCTIONS.highIncomeLimitBpc} BPC.
+      </p>
+      {data.appliedIrpfBracket && row(`• Tramo aplicado: ${data.appliedIrpfBracket.label}`)}
+      {row(
+        '• Jubilación y FRL',
+        `${formatPercent(BPS.personalRetirementRate)} personal + ${formatPercent(BPS.frlRate)} FRL del sueldo ficto`,
       )}
-      {(data.familyDetail?.childDeduction ?? 0) > 0 && (
-        <div className={`flex justify-between text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-          <span>• Deducción hijos IRPF</span>
-          <span className="text-green-400">-{formatUyu(data.familyDetail?.childDeduction ?? 0)}</span>
-        </div>
-      )}
-      {(data.familyDetail?.disabledChildDeduction ?? 0) > 0 && (
-        <div className={`flex justify-between text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-          <span>• Deducción hijos disc. IRPF</span>
-          <span className="text-green-400">-{formatUyu(data.familyDetail?.disabledChildDeduction ?? 0)}</span>
-        </div>
-      )}
-    </div>
+      {(data.fonasaAmount ?? 0) > 0 && row('• FONASA pagado', formatUyu(data.fonasaAmount!))}
+      {(data.fondoSolidaridad ?? 0) > 0 && row('• Fondo de Solidaridad y adicional', formatUyu(data.fondoSolidaridad!))}
+      {childDeduction > 0 && row('• Deducción por hijos', formatUyu(childDeduction))}
+      {disabledChildDeduction > 0 && row('• Deducción por hijos con discapacidad', formatUyu(disabledChildDeduction))}
+    </>
   );
 }
