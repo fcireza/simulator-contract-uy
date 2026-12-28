@@ -1,33 +1,44 @@
 /**
- * Tax Calculator for Uruguayan IT Contractors — 2026 Edition
- * Supports multiple tax regimes: Unipersonal, SAS con Caja, SAS sin Caja
- *
- * Tax rules (2026, sources: BPS/DGI):
- * - BPS/FONASA: 22.5% on 70% of gross, capped at 15 BPCs; varies with family situation
- * - IRPF (Unipersonal): 8 progressive brackets (0% to 36%) on marginal income
- * - IRAE (SAS): 25% on profits (gross - deductible expenses)
- * - VAT (IVA): 0% for exports, 22% for local services
- * - Caja Profesional: 22.5% on taxable base (varies by category)
- * - Fondo de Solidaridad: Auto-applied for graduates 5+ years with income > 8 BPC
- *
- * Note: Values are approximations based on BPC 2026. Actual amounts depend on
- * individual circumstances. Consult a contador for precision.
+ * Tax calculator for Uruguayan IT contractors: Unipersonal, SAS con Caja and SAS sin Caja.
+ * Yearly values live in ../data/taxParameters. Results are estimates, not accounting advice.
  */
+import {
+  BFC_VALUE,
+  BPC_VALUE,
+  BPS,
+  CAJA_NOTIONAL_SALARIES,
+  CAJA_RATE_BY_YEAR,
+  CPE_VALUE,
+  DEFAULT_CAJA_CATEGORY,
+  DIVIDEND_TAX_RATE,
+  FONASA,
+  IRAE_RATE,
+  IRPF_BRACKETS,
+  IRPF_DEDUCTIONS,
+  NOTIONAL_INCOME_SHARE,
+  SAS_FONASA_AMOUNTS,
+  SAS_MIN_BFC,
+  SOLIDARITY_FUND,
+  UNIPERSONAL_MIN_BFC,
+  VAT_RATE,
+} from '../data/taxParameters';
 
 // ============================================
 // TYPES & INTERFACES
 // ============================================
 
 export type TaxRegime = 'unipersonal' | 'sas-con-caja' | 'sas-sin-caja';
-export type IraeExemption = 'none' | 'partial' | 'full';
+export type IraeExemption = 'none' | 'full';
+export type CareerDuration = 'under4' | 'fourPlus' | 'udelar5plus';
 
-/** Family situation affects FONASA rates and IRPF deductions */
+/** Family situation affects FONASA, IRPF deductions and Fondo de Solidaridad */
 export interface FamilySituation {
   hasSpouse: boolean;
   childrenCount: number;
   disabledChildrenCount: number;
   /** Year of university graduation (0 = not applicable / not a graduate) */
   graduationYear: number;
+  careerDuration?: CareerDuration;
 }
 
 export const DEFAULT_FAMILY: FamilySituation = {
@@ -35,9 +46,11 @@ export const DEFAULT_FAMILY: FamilySituation = {
   childrenCount: 0,
   disabledChildrenCount: 0,
   graduationYear: 0,
+  careerDuration: 'fourPlus',
 };
 
 export interface TaxCalculationInput {
+  /** Monthly billing without VAT */
   incomeUsd: number;
   exchangeRate: number;
   clientType: 'local' | 'exterior';
@@ -51,39 +64,47 @@ export interface TaxCalculationInput {
   family?: FamilySituation;
   /** IRAE exemption for software exports (SAS only, default 'none') */
   iraeExemption?: IraeExemption;
-  /** Custom BPC value (defaults to DEFAULT_BPC_2026 = 6864) */
+  /** Custom BPC value (defaults to DEFAULT_BPC_2026) */
   bpc?: number;
+  /** BPS notional category in BFC (Unipersonal default 11, SAS sin Caja default and minimum 15) */
+  bpsCategoryBfc?: number;
+  /** Caja Profesional category, 1 to 10 (default 2) */
+  cajaCategory?: number;
+  hasOtherFonasaCoverage?: boolean;
+  /** Calculation year (default: current calendar year) */
+  year?: number;
 }
 
 export interface TaxCalculationResult {
   incomeUyu: number;
+  /** bpsAmount plus fonasaAmount */
   bpsFonasa: number;
   cajaProfesional: number;
   irpf: number;
   irae: number;
+  dividendTax: number;
   vat: number;
   deductibleExpenses: number;
   netUyu: number;
   netUsd: number;
   accountantCost: number;
-  escribanaCost: number;
   facturacionCost: number;
+  /** One-off SAS cost, not part of the monthly net */
+  escribanaOneOff: number;
+  /** Includes the additional */
   fondoSolidaridad: number;
-  /** Applied IRPF bracket info: { rate, upper limit in BPCs } */
+  /** Applied IRPF bracket info: { rate, upper limit in BPCs (0 = no limit) } */
   appliedIrpfBracket?: { rate: number; limitBpc: number; label: string };
-  /** FONASA rate applied (decimal, e.g., 0.095) */
+  /** FONASA rate (Unipersonal only; the minimum amount may exceed it) */
   fonasaRate?: number;
-  /** BPS rate applied (decimal, always 0.15) */
+  /** Retirement plus FRL rate over the notional category */
   bpsRate?: number;
-  /** BPS amount (before family surcharge) */
+  /** Retirement plus FRL */
   bpsAmount?: number;
-  /** FONASA amount (before family surcharge) */
   fonasaAmount?: number;
   /** Effective tax rate as percentage (totalTaxes / grossUyu * 100) */
   effectiveTaxRate?: number;
-  /** IRAE exemption applied */
   iraeExemptionApplied?: IraeExemption;
-  /** Family breakdown for display */
   familyDetail?: {
     hasSpouse: boolean;
     childrenCount: number;
@@ -96,910 +117,397 @@ export interface TaxCalculationResult {
   };
 }
 
-export interface ReverseCalculationInput {
+export interface ReverseCalculationInput extends Omit<TaxCalculationInput, 'incomeUsd'> {
   targetNetUsd: number;
-  exchangeRate: number;
-  clientType: 'local' | 'exterior';
-  regime: TaxRegime;
-  useAccountant: boolean;
-  useEscribana: boolean;
-  useFacturacion: boolean;
-  accountantCost?: number;
-  escribanaCost?: number;
-  facturacionCost?: number;
-  family?: FamilySituation;
-  /** IRAE exemption for software exports (SAS only, default 'none') */
-  iraeExemption?: IraeExemption;
-  /** Custom BPC value (defaults to DEFAULT_BPC_2026 = 6864) */
-  bpc?: number;
 }
 
-export interface ReverseCalculationResult {
+export interface ReverseCalculationResult extends TaxCalculationResult {
   requiredGrossUsd: number;
   requiredGrossUyu: number;
   estimatedTaxes: number;
-  accountantCost: number;
-  escribanaCost: number;
-  facturacionCost: number;
-  fondoSolidaridad: number;
-  cajaProfesional?: number;
-  bpsFonasa?: number;
-  irpf?: number;
-  irae?: number;
-  /** Effective tax rate as percentage */
-  effectiveTaxRate?: number;
-  /** Applied IRPF bracket info for reverse calculation */
-  appliedIrpfBracket?: { rate: number; limitBpc: number; label: string };
-  /** FONASA rate applied (decimal) */
-  fonasaRate?: number;
-  /** BPS rate applied */
-  bpsRate?: number;
-  /** BPS amount (before family surcharge) */
-  bpsAmount?: number;
-  /** FONASA amount (before family surcharge) */
-  fonasaAmount?: number;
-  /** IRAE exemption applied */
-  iraeExemptionApplied?: IraeExemption;
-  /** Family breakdown for reverse calculation */
-  familyDetail?: {
-    hasSpouse: boolean;
-    childrenCount: number;
-    disabledChildrenCount: number;
-    spouseSurcharge?: number;
-    childrenSurcharge?: number;
-    disabledChildrenSurcharge?: number;
-    childDeduction?: number;
-    disabledChildDeduction?: number;
-  };
 }
 
-// ============================================
-// TAX CONSTANTS (BPC 2026 values)
-// ============================================
+type EngineInput = Omit<TaxCalculationInput, 'incomeUsd'>;
 
-/**
- * BPC (Base de Prestaciones y Cotizaciones) 2026: $6,864 UYU
- * Sources: BPS Uruguay — Valores vigentes 2026
- */
-export const DEFAULT_BPC_2026 = 6864;
+export const DEFAULT_BPC_2026 = BPC_VALUE;
 
-/** @deprecated Use DEFAULT_BPC_2026. Kept for backward compatibility. */
-export const BPC = DEFAULT_BPC_2026;
-
-/**
- * Resolve the BPC value to use. Returns customBpc if provided, otherwise DEFAULT_BPC_2026.
- */
 export function resolveBpc(customBpc?: number): number {
   return customBpc && customBpc > 0 ? customBpc : DEFAULT_BPC_2026;
 }
-
-/**
- * Tope BPS: 15 BPCs (maximum monthly base for social security)
- * @deprecated Only works with DEFAULT_BPC_2026. Use topeBps(bpc) for BPC-aware calculations.
- */
-export const TOPE_BPS = 15 * DEFAULT_BPC_2026; // 102,960 UYU
-
-/** Helper: compute tope BPS for a given BPC value */
-function topeBps(bpc: number): number {
-  return 15 * bpc;
-}
-
-/**
- * IRPF progressive brackets 2026 (8 tiers, BPC-based)
- *
- * The system is progressive (marginal): you pay each rate only on the portion
- * of income within that bracket's range, not on the entire income.
- *
- * Source: DGI Uruguay — IRPF escalas 2026
- *
- * Bracket structure:
- *   0–7 BPC:    0%   (exempt)
- *   7–10 BPC:   10%
- *   10–15 BPC:  15%
- *   15–30 BPC:  24%
- *   30–50 BPC:  25%
- *   50–75 BPC:  27%
- *   75–115 BPC: 31%
- *   115+ BPC:   36%
- */
-interface IRPFBracket {
-  limitBpc: number; // Upper limit in BPCs (0 = infinity for last bracket)
-  rate: number; // Marginal rate
-}
-
-const IRPF_BRACKETS: IRPFBracket[] = [
-  { limitBpc: 7, rate: 0.0 },
-  { limitBpc: 10, rate: 0.1 },
-  { limitBpc: 15, rate: 0.15 },
-  { limitBpc: 30, rate: 0.24 },
-  { limitBpc: 50, rate: 0.25 },
-  { limitBpc: 75, rate: 0.27 },
-  { limitBpc: 115, rate: 0.31 },
-  { limitBpc: 0, rate: 0.36 },
-];
-
-/**
- * FONASA rates by income level and family situation
- *
- * Source: BPS Uruguay — Tasas FONASA 2026
- *
- * Under 2.5 BPC: base 8%, spouse +2%, children 0%
- * Over 2.5 BPC:  base 9.5%, spouse +2%, children +1.5%
- */
-const FONASA_UNDER_25BPC = { base: 0.08, spouse: 0.02, children: 0 };
-const FONASA_OVER_25BPC = { base: 0.095, spouse: 0.02, children: 0.015 };
-
-/** Fondo de Solidaridad: applies to graduates 5+ years with income > 8 BPC */
-const FONDOSOL_MIN_INCOME_BPC = 8;
-const FONDOSOL_GRADUATION_YEARS = 5;
-
-/** Deduction per child for IRPF (monthly) — kept for backward compatibility with external consumers */
-export const _CHILD_DEDUCTION = (20 * BPC) / 12; // ~$11,440 UYU
-export const _DISABLED_CHILD_DEDUCTION = (40 * BPC) / 12; // ~$22,880 UYU
-
-/** Helpers: compute child deductions for a given BPC value */
-function childDeduction(bpc: number): number {
-  return (20 * bpc) / 12;
-}
-function disabledChildDeduction(bpc: number): number {
-  return (40 * bpc) / 12;
-}
-
-/** Additional Fondo de Solidaridad for careers 5+ years — kept for backward compatibility */
-export const _ADDITIONAL_SOLIDARITY_FUND = ((5 / 6) * BPC) / 12; // ~$476 UYU/month
-
-/** Helper: compute additional solidarity fund for a given BPC */
-function additionalSolidarityFund(bpc: number): number {
-  return ((5 / 6) * bpc) / 12;
-}
-
-/** If taxable income > 10 BPC, base increases by 6% */
-const TAXABLE_INCOME_INCREASE = 0.06;
-
-/** IRPF deduction rates by income level */
-const DEDUCTIONS_RATE_UNDER_15BPC = 0.14;
-const DEDUCTIONS_RATE_OVER_15BPC = 0.08;
-
-/** Current year for automatic Fondo de Solidaridad detection */
-const CURRENT_YEAR = 2026;
 
 // ============================================
 // INPUT VALIDATION
 // ============================================
 
-function validateCalcInput(input: TaxCalculationInput): void {
-  if (input.incomeUsd < 0) {
-    throw new Error('incomeUsd cannot be negative');
+function assertFinite(name: string, value: number | undefined): void {
+  if (value !== undefined && !Number.isFinite(value)) {
+    throw new Error(`${name} must be a finite number`);
   }
+}
+
+function validateCommonInput(input: EngineInput): void {
+  assertFinite('exchangeRate', input.exchangeRate);
   if (input.exchangeRate <= 0) {
     throw new Error('exchangeRate must be positive');
   }
-}
-
-function validateReverseInput(input: ReverseCalculationInput): void {
-  if (input.targetNetUsd < 0) {
-    throw new Error('targetNetUsd cannot be negative');
+  for (const name of ['accountantCost', 'escribanaCost', 'facturacionCost'] as const) {
+    assertFinite(name, input[name]);
+    if ((input[name] ?? 0) < 0) {
+      throw new Error(`${name} cannot be negative`);
+    }
   }
-  if (input.exchangeRate <= 0) {
-    throw new Error('exchangeRate must be positive');
+  assertFinite('bpc', input.bpc);
+  assertFinite('bpsCategoryBfc', input.bpsCategoryBfc);
+  assertFinite('year', input.year);
+  assertFinite('cajaCategory', input.cajaCategory);
+  const category = input.cajaCategory ?? DEFAULT_CAJA_CATEGORY;
+  if (!Number.isInteger(category) || category < 1 || category > CAJA_NOTIONAL_SALARIES.length) {
+    throw new Error(`cajaCategory must be an integer from 1 to ${CAJA_NOTIONAL_SALARIES.length}`);
   }
+  assertFinite('childrenCount', input.family?.childrenCount);
+  assertFinite('disabledChildrenCount', input.family?.disabledChildrenCount);
+  assertFinite('graduationYear', input.family?.graduationYear);
 }
 
 // ============================================
-// AUTOMATIC CALCULATIONS (family, fondosol, etc.)
+// CONTRIBUTIONS
 // ============================================
 
-/**
- * Auto-detect if Fondo de Solidaridad applies based on graduation year.
- * Returns the monthly amount (0 if not applicable).
- *
- * Rules:
- * - Must be a university graduate (graduationYear > 0)
- * - Must be 5+ years since graduation
- * - Income must be > 8 BPC/month
- */
-export function calculateFondoSolidaridad(grossUyu: number, graduationYear: number, bpc?: number): number {
-  const resolvedBpc = resolveBpc(bpc);
-  if (graduationYear <= 0) return 0;
-  const yearsSinceGrad = CURRENT_YEAR - graduationYear;
-  if (yearsSinceGrad < FONDOSOL_GRADUATION_YEARS) return 0;
-
-  const incomeInBpc = grossUyu / resolvedBpc;
-  if (incomeInBpc <= FONDOSOL_MIN_INCOME_BPC) return 0;
-
-  // Scale: 0.5 BPC for 8-15 BPC, 1 BPC for 15-30 BPC, 2 BPC for 30+ BPC
-  const bpcAmount = incomeInBpc > 30 ? 2 : incomeInBpc > 15 ? 1 : 0.5;
-  return Math.round(Math.round((bpcAmount * resolvedBpc) / 12) + additionalSolidarityFund(resolvedBpc));
-}
-
-/**
- * Calculate FONASA rate based on income level and family situation.
- * Returns the rate as a decimal (e.g., 0.115 = 11.5%).
- */
-export function calculateFonasaRate(grossUyu: number, family: FamilySituation, bpc?: number): number {
-  const resolvedBpc = resolveBpc(bpc);
-  const baseAmount = grossUyu * 0.7; // 70% of gross
-  const greaterThan25Bpc = baseAmount > 2.5 * resolvedBpc;
-
-  const rates = greaterThan25Bpc ? FONASA_OVER_25BPC : FONASA_UNDER_25BPC;
-
-  let rate = rates.base;
-  if (family.hasSpouse) rate += rates.spouse;
-  if (family.childrenCount > 0) rate += rates.children * family.childrenCount;
-  if (family.disabledChildrenCount > 0) rate += rates.children * family.disabledChildrenCount;
-
-  return rate;
-}
-
-/**
- * Calculate IRPF deductions for children.
- */
-function calculateChildDeductions(family: FamilySituation, bpc?: number): number {
-  const resolvedBpc = resolveBpc(bpc);
-  return (
-    family.childrenCount * childDeduction(resolvedBpc) +
-    family.disabledChildrenCount * disabledChildDeduction(resolvedBpc)
-  );
-}
-
-// ============================================
-// BASE CALCULATIONS (shared)
-// ============================================
-
-/**
- * Calculate VAT (IVA)
- * Export services (exterior): 0% (export exemption)
- * Local services: 22%
- */
 export function calculateVAT(incomeUyu: number, clientType: 'local' | 'exterior'): number {
   if (incomeUyu <= 0) return 0;
   if (clientType === 'exterior') return 0;
-  return Math.round(incomeUyu * 0.22);
+  return Math.round(incomeUyu * VAT_RATE);
 }
 
 /**
- * Calculate taxable base for BPS/social security
- * Base = 70% of gross income, capped at TOPE_BPS (15 BPCs)
+ * Monthly Fondo de Solidaridad, including the additional.
+ * Depends on career duration and years since graduation; income only decides whether it is paid.
  */
-function calculateSocialSecurityBase(grossUyu: number, bpc?: number): number {
+export function calculateFondoSolidaridad(
+  grossUyu: number,
+  graduate: Pick<FamilySituation, 'graduationYear' | 'careerDuration'>,
+  year: number = new Date().getFullYear(),
+  bpc?: number,
+): number {
   const resolvedBpc = resolveBpc(bpc);
-  if (grossUyu <= 0) return 0;
-  const base = grossUyu * 0.7;
-  return Math.min(base, topeBps(resolvedBpc));
+  if (graduate.graduationYear <= 0) return 0;
+  const years = year - graduate.graduationYear;
+  if (years < SOLIDARITY_FUND.firstYear || years >= SOLIDARITY_FUND.endYear) return 0;
+
+  const career = graduate.careerDuration ?? 'fourPlus';
+  const stages = SOLIDARITY_FUND.annualBpc[career] ?? SOLIDARITY_FUND.annualBpc.fourPlus;
+  let annualBpc = 0;
+  if (grossUyu > SOLIDARITY_FUND.minIncomeBpc * resolvedBpc) {
+    annualBpc += years >= SOLIDARITY_FUND.secondStageYear ? stages.second : stages.first;
+  }
+  if (career === 'udelar5plus' && grossUyu > SOLIDARITY_FUND.additionalMinIncomeBpc * resolvedBpc) {
+    annualBpc += SOLIDARITY_FUND.additionalAnnualBpc;
+  }
+  return Math.round((annualBpc * resolvedBpc) / 12);
 }
 
-/**
- * Calculate the BPS (jubilación) portion given a rate.
- * Reusable across regimes — Unipersonal uses 15%, SAS sin Caja uses 7.5% (inside the 12.5% común).
- */
-function calculateBPSPortion(grossUyu: number, bpsRate: number, bpc?: number): number {
-  if (grossUyu <= 0) return 0;
-  return Math.round(calculateSocialSecurityBase(grossUyu, bpc) * bpsRate);
+function hasChildren(family: FamilySituation): boolean {
+  return family.childrenCount > 0 || family.disabledChildrenCount > 0;
 }
 
-/**
- * Calculate the FONASA (salud) portion given a rate.
- * Reusable across regimes — Unipersonal uses a variable rate (8% or 9.5% + family surcharges),
- * SAS sin Caja uses 5% (inside the 12.5% común).
- */
-function calculateFonasaPortion(grossUyu: number, fonasaRate: number, bpc?: number): number {
-  if (grossUyu <= 0) return 0;
-  return Math.round(calculateSocialSecurityBase(grossUyu, bpc) * fonasaRate);
+/** Unipersonal FONASA rate. The children surcharge is flat, whatever their number. */
+export function calculateFonasaRate(grossUyu: number, family: FamilySituation, bpc?: number): number {
+  const base = grossUyu * NOTIONAL_INCOME_SHARE;
+  if (base <= FONASA.lowIncomeLimitBpc * resolveBpc(bpc)) {
+    return family.hasSpouse ? FONASA.low.spouse : FONASA.low.base;
+  }
+  if (family.hasSpouse) return hasChildren(family) ? FONASA.high.spouseAndChildren : FONASA.high.spouse;
+  return hasChildren(family) ? FONASA.high.children : FONASA.high.base;
 }
 
-/**
- * Calculate service costs from input
- * Returns individual costs and total
- */
-function calculateServiceCosts(
-  input: Pick<
-    TaxCalculationInput,
-    'useAccountant' | 'useEscribana' | 'useFacturacion' | 'accountantCost' | 'escribanaCost' | 'facturacionCost'
-  >,
-) {
-  let accountantCost = 0;
-  let escribanaCost = 0;
-  let facturacionCost = 0;
+function calculateFonasaAmount(grossUyu: number, family: FamilySituation, input: EngineInput): number {
+  if (grossUyu <= 0) return 0;
+  const covered = input.hasOtherFonasaCoverage === true;
 
-  if (input.useAccountant) accountantCost = input.accountantCost ?? 5000;
-  if (input.useEscribana) escribanaCost = input.escribanaCost ?? 8000;
-  if (input.useFacturacion) facturacionCost = input.facturacionCost ?? 3000;
+  if (input.regime === 'sas-sin-caja') {
+    if (covered) return 0;
+    if (family.hasSpouse) {
+      return hasChildren(family) ? SAS_FONASA_AMOUNTS.spouseAndChildren : SAS_FONASA_AMOUNTS.spouse;
+    }
+    return hasChildren(family) ? SAS_FONASA_AMOUNTS.children : SAS_FONASA_AMOUNTS.base;
+  }
 
-  return { accountantCost, escribanaCost, facturacionCost, total: accountantCost + escribanaCost + facturacionCost };
+  const amount = Math.round(grossUyu * NOTIONAL_INCOME_SHARE * calculateFonasaRate(grossUyu, family, input.bpc));
+  return covered ? amount : Math.max(amount, Math.round(FONASA.minimumCpeShare * CPE_VALUE));
+}
+
+function calculateCaja(year: number, category: number): number {
+  // Years before the first entry use its rate
+  const entry = CAJA_RATE_BY_YEAR.find((r) => year >= r.fromYear) ?? CAJA_RATE_BY_YEAR[CAJA_RATE_BY_YEAR.length - 1];
+  return Math.round(CAJA_NOTIONAL_SALARIES[category - 1] * entry.rate);
 }
 
 // ============================================
-// IRPF CALCULATION (8 progressive brackets)
+// IRPF
 // ============================================
 
-/**
- * Get the IRPF bracket info for a given taxable income (in UYU).
- * Returns bracket details: rate, upper limit, and display label.
- */
+/** Bracket of an IRPF taxable base (70% of gross) */
 export function getIrpfBracket(taxableIncome: number, bpc?: number): { rate: number; limitBpc: number; label: string } {
-  const resolvedBpc = resolveBpc(bpc);
-  const incomeInBpc = taxableIncome / resolvedBpc;
-  const labels = [
-    '0-7 BPC (0%)',
-    '7-10 BPC (10%)',
-    '10-15 BPC (15%)',
-    '15-30 BPC (24%)',
-    '30-50 BPC (25%)',
-    '50-75 BPC (27%)',
-    '75-115 BPC (31%)',
-    '115+ BPC (36%)',
-  ];
-
-  for (let i = 0; i < IRPF_BRACKETS.length; i++) {
-    const bracket = IRPF_BRACKETS[i];
-    const upperLimit = bracket.limitBpc === 0 ? Infinity : bracket.limitBpc;
-    if (incomeInBpc <= upperLimit) {
-      return { rate: bracket.rate, limitBpc: bracket.limitBpc, label: labels[i] };
-    }
-  }
-  return { rate: 0, limitBpc: 7, label: labels[0] };
+  const incomeInBpc = taxableIncome / resolveBpc(bpc);
+  const index = IRPF_BRACKETS.findIndex((bracket) => incomeInBpc <= bracket.limitBpc);
+  const { limitBpc, rate } = IRPF_BRACKETS[index];
+  const from = index === 0 ? 0 : IRPF_BRACKETS[index - 1].limitBpc;
+  const range = limitBpc === Infinity ? `${from}+` : `${from}-${limitBpc}`;
+  return {
+    rate,
+    limitBpc: limitBpc === Infinity ? 0 : limitBpc,
+    label: `${range} BPC (${Math.round(rate * 100)}%)`,
+  };
 }
 
-/**
- * Calculate IRPF with full 8-bracket progressive system.
- *
- * Taxable income is adjusted:
- * - +6% if income > 10 BPC
- * - Deductions for children, BPS/FONASA, solidarity fund
- *
- * Progressive calculation: each bracket applies its rate only to the portion
- * of income within that bracket, plus cumulative tax from lower brackets.
- */
-function calculateIRPF(taxableIncome: number, family: FamilySituation, bpc?: number): number {
-  const resolvedBpc = resolveBpc(bpc);
-  if (taxableIncome <= 0) return 0;
-
-  // Apply +6% increment if income > 10 BPC
-  let adjustedIncome = taxableIncome;
-  const incomeInBpc = taxableIncome / resolvedBpc;
-  if (incomeInBpc > 10) {
-    adjustedIncome = taxableIncome * (1 + TAXABLE_INCOME_INCREASE);
+function applyIrpfScale(taxableIncome: number, bpc: number): number {
+  let tax = 0;
+  let previousLimit = 0;
+  for (const bracket of IRPF_BRACKETS) {
+    if (taxableIncome <= previousLimit) break;
+    const limit = bracket.limitBpc * bpc;
+    tax += (Math.min(taxableIncome, limit) - previousLimit) * bracket.rate;
+    previousLimit = limit;
   }
-
-  // Calculate deductions
-  const childDeds = calculateChildDeductions(family, resolvedBpc);
-  const salaryInBpc = adjustedIncome / resolvedBpc;
-  const deductionsRate = salaryInBpc > 15 ? DEDUCTIONS_RATE_OVER_15BPC : DEDUCTIONS_RATE_UNDER_15BPC;
-
-  // Personal deductions (children) are 100% tax credits.
-  // BPS/FONASA/FS already reduce the taxable base (see caller).
-  // The percentage deduction (14%/8%) applies to adjusted income.
-  const totalDeductions = childDeds + adjustedIncome * deductionsRate;
-
-  // Calculate bracket tax
-  let totalBracketTax = 0;
-  for (let i = 0; i < IRPF_BRACKETS.length; i++) {
-    const bracket = IRPF_BRACKETS[i];
-    const limitBpc = bracket.limitBpc === 0 ? Infinity : bracket.limitBpc;
-    const limitUyu = limitBpc * resolvedBpc;
-
-    if (adjustedIncome > (i === 0 ? 0 : IRPF_BRACKETS[i - 1].limitBpc * resolvedBpc)) {
-      const prevLimit = i === 0 ? 0 : IRPF_BRACKETS[i - 1].limitBpc * resolvedBpc;
-      const taxableInBracket = Math.min(limitUyu, adjustedIncome) - prevLimit;
-      totalBracketTax += taxableInBracket * bracket.rate;
-    }
-  }
-
-  return Math.max(0, Math.round(totalBracketTax - totalDeductions));
+  return tax;
 }
 
 // ============================================
-// UNIPERSONAL REGIME
+// FORWARD CALCULATION
 // ============================================
 
-/**
- * Calculate BPS + FONASA (Unipersonal) with family situation, returning split amounts.
- * Rate varies based on income level and family (spouse, children).
- * Returns { total, bps, fonasa } so callers can display both components separately.
- */
-function calculateBPSFonasaUnipersonal(
-  grossUyu: number,
-  family: FamilySituation,
-  bpc?: number,
-): { total: number; bps: number; fonasa: number } {
-  if (grossUyu <= 0) return { total: 0, bps: 0, fonasa: 0 };
-  const bpsAmt = calculateBPSPortion(grossUyu, 0.15, bpc);
-  const fonasaRateValue = calculateFonasaRate(grossUyu, family, bpc);
-  const fonasaAmt = calculateFonasaPortion(grossUyu, fonasaRateValue, bpc);
-  return { total: bpsAmt + fonasaAmt, bps: bpsAmt, fonasa: fonasaAmt };
-}
-
-function calculateNetUnipersonal(input: TaxCalculationInput): TaxCalculationResult {
-  validateCalcInput(input);
-  const bpc = input.bpc;
-
+/** Every tax rule, for a gross in UYU. The net is not clamped, so the reverse search can use it. */
+function evaluate(input: EngineInput, incomeUyu: number): TaxCalculationResult {
+  const { regime } = input;
+  if (regime !== 'unipersonal' && regime !== 'sas-con-caja' && regime !== 'sas-sin-caja') {
+    throw new Error(`Unknown regime: ${regime}`);
+  }
+  const bpc = resolveBpc(input.bpc);
+  const year = input.year ?? new Date().getFullYear();
   const family = input.family ?? DEFAULT_FAMILY;
-  const incomeUyu = Math.round(input.incomeUsd * input.exchangeRate);
+  const isUnipersonal = regime === 'unipersonal';
+  const earns = incomeUyu > 0;
 
-  const {
-    total: bpsFonasa,
-    bps: bpsAmount,
-    fonasa: fonasaAmount,
-  } = calculateBPSFonasaUnipersonal(incomeUyu, family, bpc);
-  const fondoSolidaridad = calculateFondoSolidaridad(incomeUyu, family.graduationYear, bpc);
+  const accountantCost = input.useAccountant ? (input.accountantCost ?? 5000) : 0;
+  const facturacionCost = input.useFacturacion ? (input.facturacionCost ?? 3000) : 0;
+  const escribanaOneOff = !isUnipersonal && input.useEscribana ? (input.escribanaCost ?? 8000) : 0;
+  const services = accountantCost + facturacionCost;
 
-  // IRPF Category II: 30% notional deduction (gastos fictos) for presumed costs
-  const taxableIncome = incomeUyu * 0.7 - bpsFonasa - fondoSolidaridad;
-  const appliedBracket = getIrpfBracket(taxableIncome, bpc);
-  const irpf = calculateIRPF(taxableIncome, family, bpc);
-  const vat = calculateVAT(incomeUyu, input.clientType);
-
-  const fonasaRate = calculateFonasaRate(incomeUyu, family, bpc);
-  const bpsRate = 0.15;
-
-  // Calculate family surcharges for display
-  const baseAmount = incomeUyu * 0.7;
-  const resolvedBpc = resolveBpc(bpc);
-  const greaterThan25Bpc = baseAmount > 2.5 * resolvedBpc;
-  const rates = greaterThan25Bpc ? FONASA_OVER_25BPC : FONASA_UNDER_25BPC;
-
-  const actualBase = calculateSocialSecurityBase(incomeUyu, bpc);
-  const spouseSurcharge = family.hasSpouse ? Math.round(actualBase * rates.spouse) : undefined;
-  const childrenSurcharge =
-    family.childrenCount > 0 ? Math.round(actualBase * rates.children * family.childrenCount) : undefined;
-  const disabledChildrenSurcharge =
-    family.disabledChildrenCount > 0
-      ? Math.round(actualBase * rates.children * family.disabledChildrenCount)
-      : undefined;
-  const childDedVal =
-    family.childrenCount > 0 ? Math.round(family.childrenCount * childDeduction(resolvedBpc)) : undefined;
-  const disabledChildDedVal =
-    family.disabledChildrenCount > 0
-      ? Math.round(family.disabledChildrenCount * disabledChildDeduction(resolvedBpc))
-      : undefined;
-
-  const services = calculateServiceCosts(input);
-  const netUyu = incomeUyu - bpsFonasa - irpf - services.total - fondoSolidaridad;
-
-  const netUsd = input.exchangeRate > 0 ? Math.round(netUyu / input.exchangeRate) : 0;
-
-  const effectiveRate = effectiveTaxRate(incomeUyu, {
-    bpsFonasa,
-    cajaProfesional: 0,
-    irpf,
-    irae: 0,
-    fondoSolidaridad,
-  });
-
-  return {
-    incomeUyu,
-    bpsFonasa,
-    cajaProfesional: 0,
-    irpf,
-    irae: 0,
-    vat,
-    deductibleExpenses: 0,
-    netUyu: Math.max(0, netUyu),
-    netUsd: Math.max(0, netUsd),
-    accountantCost: services.accountantCost,
-    escribanaCost: services.escribanaCost,
-    facturacionCost: services.facturacionCost,
-    fondoSolidaridad,
-    effectiveTaxRate: effectiveRate,
-    appliedIrpfBracket: irpf > 0 ? appliedBracket : undefined,
-    fonasaRate,
-    bpsRate,
-    bpsAmount,
-    fonasaAmount,
-    familyDetail:
-      family.hasSpouse || family.childrenCount > 0 || family.disabledChildrenCount > 0
-        ? {
-            hasSpouse: family.hasSpouse,
-            childrenCount: family.childrenCount,
-            disabledChildrenCount: family.disabledChildrenCount,
-            spouseSurcharge,
-            childrenSurcharge,
-            disabledChildrenSurcharge,
-            childDeduction: childDedVal,
-            disabledChildDeduction: disabledChildDedVal,
-          }
-        : undefined,
-  };
-}
-
-function reverseCalculateUnipersonal(params: ReverseCalculationInput): ReverseCalculationResult {
-  validateReverseInput(params);
-  const bpc = params.bpc;
-
-  const family = params.family ?? DEFAULT_FAMILY;
-  const targetNetUyu = params.targetNetUsd * params.exchangeRate;
-  const services = calculateServiceCosts(params);
-
-  const adjustedTarget = targetNetUyu;
-
-  let grossEstimate = adjustedTarget * 1.3;
-  let iterations = 0;
-  const maxIterations = 100;
-
-  let bpsFonasa = 0;
-  let irpf = 0;
-  let fondoSolidaridadResult = 0;
-  let bpsSplit: { total: number; bps: number; fonasa: number } = { total: 0, bps: 0, fonasa: 0 };
-
-  while (iterations < maxIterations) {
-    bpsSplit = calculateBPSFonasaUnipersonal(grossEstimate, family, bpc);
-    const newBpsFonasa = bpsSplit.total;
-    const newFondoSolidaridad = calculateFondoSolidaridad(grossEstimate, family.graduationYear, bpc);
-    // Category II: 30% ficto deduction (gastos fictos) for presumed costs
-    const taxableIncome = grossEstimate * 0.7 - newBpsFonasa - newFondoSolidaridad;
-    const newIrpf = calculateIRPF(taxableIncome, family, bpc);
-    const net = grossEstimate - newBpsFonasa - newIrpf - services.total - newFondoSolidaridad;
-    const diff = adjustedTarget - net;
-
-    if (Math.abs(diff) < 1) {
-      bpsFonasa = newBpsFonasa;
-      irpf = newIrpf;
-      fondoSolidaridadResult = newFondoSolidaridad;
-      break;
-    }
-
-    const step = Math.abs(diff) > 1000 ? 0.5 : 0.3;
-    grossEstimate += diff * step;
-    iterations++;
-  }
-
-  if (iterations >= maxIterations) {
-    bpsSplit = calculateBPSFonasaUnipersonal(grossEstimate, family, bpc);
-    bpsFonasa = bpsSplit.total;
-    fondoSolidaridadResult = calculateFondoSolidaridad(grossEstimate, family.graduationYear, bpc);
-    const taxableIncome = grossEstimate * 0.7 - bpsFonasa - fondoSolidaridadResult;
-    irpf = calculateIRPF(taxableIncome, family, bpc);
-  }
-
-  const resolvedBpc = resolveBpc(bpc);
-  return {
-    requiredGrossUsd: params.exchangeRate > 0 ? Math.round((grossEstimate / params.exchangeRate) * 100) / 100 : 0,
-    requiredGrossUyu: Math.round(grossEstimate),
-    estimatedTaxes: Math.round(bpsFonasa + irpf + fondoSolidaridadResult),
-    accountantCost: services.accountantCost,
-    escribanaCost: services.escribanaCost,
-    facturacionCost: services.facturacionCost,
-    fondoSolidaridad: fondoSolidaridadResult,
-    bpsFonasa,
-    irpf,
-    appliedIrpfBracket:
-      irpf > 0 ? getIrpfBracket(grossEstimate * 0.7 - bpsFonasa - fondoSolidaridadResult, bpc) : undefined,
-    fonasaRate: calculateFonasaRate(grossEstimate, family, bpc),
-    bpsRate: 0.15,
-    bpsAmount: bpsSplit.bps,
-    fonasaAmount: bpsSplit.fonasa,
-    familyDetail:
-      family.hasSpouse || family.childrenCount > 0 || family.disabledChildrenCount > 0
-        ? (() => {
-            const baseAmt = grossEstimate * 0.7;
-            const revRates = baseAmt > 2.5 * resolvedBpc ? FONASA_OVER_25BPC : FONASA_UNDER_25BPC;
-            const revActualBase = calculateSocialSecurityBase(grossEstimate, bpc);
-            return {
-              hasSpouse: family.hasSpouse,
-              childrenCount: family.childrenCount,
-              disabledChildrenCount: family.disabledChildrenCount,
-              spouseSurcharge: family.hasSpouse ? Math.round(revActualBase * revRates.spouse) : undefined,
-              childrenSurcharge:
-                family.childrenCount > 0
-                  ? Math.round(revActualBase * revRates.children * family.childrenCount)
-                  : undefined,
-              disabledChildrenSurcharge:
-                family.disabledChildrenCount > 0
-                  ? Math.round(revActualBase * revRates.children * family.disabledChildrenCount)
-                  : undefined,
-              childDeduction:
-                family.childrenCount > 0 ? Math.round(family.childrenCount * childDeduction(resolvedBpc)) : undefined,
-              disabledChildDeduction:
-                family.disabledChildrenCount > 0
-                  ? Math.round(family.disabledChildrenCount * disabledChildDeduction(resolvedBpc))
-                  : undefined,
-            };
-          })()
-        : undefined,
-    effectiveTaxRate:
-      grossEstimate > 0
-        ? Math.round(((bpsFonasa + irpf + fondoSolidaridadResult) / grossEstimate) * 100 * 10) / 10
-        : undefined,
-  };
-}
-
-// ============================================
-// SAS REGIME (con Caja / sin Caja)
-// ============================================
-
-/**
- * Calculate Caja Profesional (SAS with university professional)
- * Rate: 22.5% on taxable base (70% of gross), capped at 15 BPCs
- */
-function calculateCajaProfesionalSAS(grossUyu: number, bpc?: number): number {
-  if (grossUyu <= 0) return 0;
-  const taxableBase = calculateSocialSecurityBase(grossUyu, bpc);
-  return Math.round(taxableBase * 0.225);
-}
-
-/**
- * Calculate BPS Común (SAS without university professional)
- * Rate: 12.5% on taxable base (70% of gross), capped at 15 BPCs
- * Split: 7.5% BPS (jubilación) + FONASA variable (salud, según ingresos y familia)
- */
-function calculateBPSComunSAS(
-  grossUyu: number,
-  family: FamilySituation,
-  bpc?: number,
-): { total: number; bps: number; fonasa: number; fonasaRate: number } {
-  if (grossUyu <= 0) return { total: 0, bps: 0, fonasa: 0, fonasaRate: 0 };
-  const bpsAmt = calculateBPSPortion(grossUyu, 0.075, bpc);
-  const rate = calculateFonasaRate(grossUyu, family, bpc);
-  const fonasaAmt = calculateFonasaPortion(grossUyu, rate, bpc);
-  return { total: bpsAmt + fonasaAmt, bps: bpsAmt, fonasa: fonasaAmt, fonasaRate: rate };
-}
-
-/**
- * Calculate IRAE (SAS)
- * Rate: 25% on profits (after deductible expenses)
- * Can be partially or fully exempted for software exports.
- */
-function calculateIRAESAS(grossUyu: number, deductibleExpenses: number, exemption: IraeExemption = 'none'): number {
-  const taxableProfit = Math.max(0, grossUyu - deductibleExpenses);
-  const exemptionFactor = exemption === 'full' ? 0 : exemption === 'partial' ? 0.5 : 1;
-  return Math.round(taxableProfit * 0.25 * exemptionFactor);
-}
-
-function calculateNetSAS(input: TaxCalculationInput): TaxCalculationResult {
-  validateCalcInput(input);
-  const bpc = input.bpc;
-
-  const incomeUyu = Math.round(input.incomeUsd * input.exchangeRate);
-
-  const services = calculateServiceCosts(input);
-  const deductibleExpenses = services.total;
-
-  const vat = calculateVAT(incomeUyu, input.clientType);
-
-  let cajaProfesional = 0;
-  let bpsFonasa = 0;
+  let bpsRate: number | undefined;
   let bpsAmount: number | undefined;
   let fonasaAmount: number | undefined;
-  let bpsRate: number | undefined;
-  let fonasaRate: number | undefined;
+  let notionalBase = 0;
+  let cajaProfesional = 0;
 
-  const family = input.family ?? DEFAULT_FAMILY;
-
-  if (input.regime === 'sas-con-caja') {
-    cajaProfesional = calculateCajaProfesionalSAS(incomeUyu, bpc);
+  if (regime === 'sas-con-caja') {
+    cajaProfesional = earns ? calculateCaja(year, input.cajaCategory ?? DEFAULT_CAJA_CATEGORY) : 0;
   } else {
-    const split = calculateBPSComunSAS(incomeUyu, family, bpc);
-    bpsFonasa = split.total;
-    bpsAmount = split.bps;
-    fonasaAmount = split.fonasa;
-    bpsRate = 0.075;
-    fonasaRate = split.fonasaRate;
+    const minimumBfc = isUnipersonal ? UNIPERSONAL_MIN_BFC : SAS_MIN_BFC;
+    const categoryBfc = Math.max(minimumBfc, input.bpsCategoryBfc ?? minimumBfc);
+    notionalBase = earns ? categoryBfc * BFC_VALUE : 0;
+    bpsRate = BPS.retirementRate + BPS.frlRate;
+    bpsAmount = Math.round(notionalBase * bpsRate);
+    fonasaAmount = calculateFonasaAmount(incomeUyu, family, input);
+  }
+  const bpsFonasa = (bpsAmount ?? 0) + (fonasaAmount ?? 0);
+
+  const iraeExemption: IraeExemption = input.iraeExemption === 'full' ? 'full' : 'none';
+  const childDeduction = (family.childrenCount * IRPF_DEDUCTIONS.childBpcPerYear * bpc) / 12;
+  const disabledChildDeduction = (family.disabledChildrenCount * IRPF_DEDUCTIONS.disabledChildBpcPerYear * bpc) / 12;
+
+  let fondoSolidaridad = 0;
+  let irpf = 0;
+  let irae = 0;
+  let dividendTax = 0;
+  let appliedIrpfBracket: TaxCalculationResult['appliedIrpfBracket'];
+
+  if (isUnipersonal) {
+    if (earns) {
+      fondoSolidaridad = calculateFondoSolidaridad(incomeUyu, family, year, bpc);
+      const taxableIncome = incomeUyu * NOTIONAL_INCOME_SHARE;
+      const deductions =
+        notionalBase * (BPS.personalRetirementRate + BPS.frlRate) +
+        (fonasaAmount ?? 0) +
+        fondoSolidaridad +
+        childDeduction +
+        disabledChildDeduction;
+      const deductionRate =
+        incomeUyu > IRPF_DEDUCTIONS.highIncomeLimitBpc * bpc ? IRPF_DEDUCTIONS.highIncomeRate : IRPF_DEDUCTIONS.rate;
+      irpf = Math.max(0, Math.round(applyIrpfScale(taxableIncome, bpc) - deductions * deductionRate));
+      if (irpf > 0) appliedIrpfBracket = getIrpfBracket(taxableIncome, bpc);
+    }
+  } else if (iraeExemption === 'none') {
+    const profit = incomeUyu - services;
+    irae = Math.round(Math.max(0, profit) * IRAE_RATE);
+    dividendTax = Math.round(Math.max(0, profit - bpsFonasa - cajaProfesional - irae) * DIVIDEND_TAX_RATE);
   }
 
-  const iraeExemption = input.iraeExemption ?? 'none';
-  const irae = calculateIRAESAS(incomeUyu, deductibleExpenses, iraeExemption);
+  const netUyu = incomeUyu - bpsFonasa - cajaProfesional - irpf - irae - dividendTax - fondoSolidaridad - services;
 
-  // SAS: no Fondo de Solidaridad for company owners (only for employees)
-  const fondoSolidaridad = 0;
-
-  const netUyu = incomeUyu - cajaProfesional - bpsFonasa - irae - deductibleExpenses - fondoSolidaridad;
-
-  const netUsd = input.exchangeRate > 0 ? Math.round(netUyu / input.exchangeRate) : 0;
-
-  const effectiveRate = effectiveTaxRate(incomeUyu, {
-    bpsFonasa,
-    cajaProfesional,
-    irpf: 0,
-    irae,
-    fondoSolidaridad,
-  });
+  let familyDetail: TaxCalculationResult['familyDetail'];
+  if (regime !== 'sas-con-caja' && (family.hasSpouse || hasChildren(family))) {
+    const surcharge = (without: Partial<FamilySituation>) =>
+      (fonasaAmount ?? 0) - calculateFonasaAmount(incomeUyu, { ...family, ...without }, input);
+    const childrenSurcharge = surcharge({ childrenCount: 0, disabledChildrenCount: 0 });
+    familyDetail = {
+      hasSpouse: family.hasSpouse,
+      childrenCount: family.childrenCount,
+      disabledChildrenCount: family.disabledChildrenCount,
+      spouseSurcharge: family.hasSpouse ? surcharge({ hasSpouse: false }) : undefined,
+      childrenSurcharge: family.childrenCount > 0 ? childrenSurcharge : undefined,
+      // The surcharge is flat: it is on the disabled line only when there are no other children
+      disabledChildrenSurcharge:
+        family.childrenCount === 0 && family.disabledChildrenCount > 0 ? childrenSurcharge : undefined,
+      childDeduction: isUnipersonal && family.childrenCount > 0 ? Math.round(childDeduction) : undefined,
+      disabledChildDeduction:
+        isUnipersonal && family.disabledChildrenCount > 0 ? Math.round(disabledChildDeduction) : undefined,
+    };
+  }
 
   return {
     incomeUyu,
     bpsFonasa,
     cajaProfesional,
-    irpf: 0,
+    irpf,
     irae,
-    vat,
-    deductibleExpenses,
-    netUyu: Math.max(0, netUyu),
-    netUsd: Math.max(0, netUsd),
-    accountantCost: services.accountantCost,
-    escribanaCost: services.escribanaCost,
-    facturacionCost: services.facturacionCost,
+    dividendTax,
+    vat: calculateVAT(incomeUyu, input.clientType),
+    deductibleExpenses: isUnipersonal ? 0 : services,
+    netUyu,
+    netUsd: Math.round(netUyu / input.exchangeRate),
+    accountantCost,
+    facturacionCost,
+    escribanaOneOff,
     fondoSolidaridad,
-    effectiveTaxRate: effectiveRate,
-    iraeExemptionApplied: iraeExemption !== 'none' ? iraeExemption : undefined,
+    appliedIrpfBracket,
+    fonasaRate: isUnipersonal ? calculateFonasaRate(incomeUyu, family, bpc) : undefined,
+    bpsRate,
     bpsAmount,
     fonasaAmount,
-    bpsRate,
-    fonasaRate,
-    familyDetail:
-      input.regime !== 'sas-con-caja' &&
-      (family.hasSpouse || family.childrenCount > 0 || family.disabledChildrenCount > 0)
-        ? (() => {
-            const resolvedBpc = resolveBpc(bpc);
-            const baseAmt = incomeUyu * 0.7;
-            const rates = baseAmt > 2.5 * resolvedBpc ? FONASA_OVER_25BPC : FONASA_UNDER_25BPC;
-            const actualBase = calculateSocialSecurityBase(incomeUyu, bpc);
-            return {
-              hasSpouse: family.hasSpouse,
-              childrenCount: family.childrenCount,
-              disabledChildrenCount: family.disabledChildrenCount,
-              spouseSurcharge: family.hasSpouse ? Math.round(actualBase * rates.spouse) : undefined,
-              childrenSurcharge:
-                family.childrenCount > 0 ? Math.round(actualBase * rates.children * family.childrenCount) : undefined,
-              disabledChildrenSurcharge:
-                family.disabledChildrenCount > 0
-                  ? Math.round(actualBase * rates.children * family.disabledChildrenCount)
-                  : undefined,
-              childDeduction:
-                family.childrenCount > 0 ? Math.round(family.childrenCount * childDeduction(resolvedBpc)) : undefined,
-              disabledChildDeduction:
-                family.disabledChildrenCount > 0
-                  ? Math.round(family.disabledChildrenCount * disabledChildDeduction(resolvedBpc))
-                  : undefined,
-            };
-          })()
-        : undefined,
+    effectiveTaxRate: effectiveTaxRate(incomeUyu, {
+      bpsFonasa,
+      cajaProfesional,
+      irpf,
+      irae,
+      dividendTax,
+      fondoSolidaridad,
+    }),
+    iraeExemptionApplied: !isUnipersonal && iraeExemption === 'full' ? iraeExemption : undefined,
+    familyDetail,
   };
 }
 
-function reverseCalculateSAS(params: ReverseCalculationInput, useCaja: boolean): ReverseCalculationResult {
-  validateReverseInput(params);
-  const bpc = params.bpc;
+function clampNet(result: TaxCalculationResult): TaxCalculationResult {
+  return { ...result, netUyu: Math.max(0, result.netUyu), netUsd: Math.max(0, result.netUsd) };
+}
 
-  const targetNetUyu = params.targetNetUsd * params.exchangeRate;
-  const family = params.family ?? DEFAULT_FAMILY;
+// ============================================
+// REVERSE CALCULATION
+// ============================================
 
-  const services = calculateServiceCosts(params);
-  const estimatedExpenses = services.total;
+/**
+ * Smallest integer gross whose net reaches the target. The net only drops right after the BPC
+ * thresholds, so each segment between them is searched in ascending order.
+ */
+function findRequiredGross(input: EngineInput, targetNetUyu: number): number {
+  const reaches = (gross: number) => evaluate(input, gross).netUyu >= targetNetUyu - 0.5;
+  if (reaches(0)) return 0;
 
-  const iraeExemption = params.iraeExemption ?? 'none';
+  const bisect = (below: number, reaching: number): number => {
+    while (reaching - below > 1) {
+      const middle = Math.floor((below + reaching) / 2);
+      if (reaches(middle)) reaching = middle;
+      else below = middle;
+    }
+    return reaching;
+  };
 
-  let grossEstimate = (targetNetUyu + estimatedExpenses) * 1.35;
-  let iterations = 0;
-  const maxIterations = 100;
+  const bpc = resolveBpc(input.bpc);
+  const thresholds = [
+    (FONASA.lowIncomeLimitBpc * bpc) / NOTIONAL_INCOME_SHARE,
+    SOLIDARITY_FUND.additionalMinIncomeBpc * bpc,
+    SOLIDARITY_FUND.minIncomeBpc * bpc,
+    IRPF_DEDUCTIONS.highIncomeLimitBpc * bpc,
+  ].map(Math.floor);
 
-  while (iterations < maxIterations) {
-    const socialSecurity = useCaja
-      ? calculateCajaProfesionalSAS(grossEstimate, bpc)
-      : calculateBPSComunSAS(grossEstimate, family, bpc).total;
-    const irae = calculateIRAESAS(grossEstimate, estimatedExpenses, iraeExemption);
-
-    const net = grossEstimate - socialSecurity - irae - estimatedExpenses;
-    const diff = targetNetUyu - net;
-
-    if (Math.abs(diff) < 1) break;
-
-    const step = Math.abs(diff) > 1000 ? 0.5 : 0.3;
-    grossEstimate += diff * step;
-    iterations++;
+  let below = 0;
+  for (const threshold of thresholds) {
+    if (reaches(threshold)) return bisect(below, threshold);
+    below = threshold;
   }
 
-  // Recalculate final values for return
-  const finalCaja = useCaja ? calculateCajaProfesionalSAS(grossEstimate, bpc) : 0;
-  const finalBpsSplit = useCaja
-    ? { total: 0, bps: 0, fonasa: 0, fonasaRate: 0 }
-    : calculateBPSComunSAS(grossEstimate, family, bpc);
-  const finalBps = finalBpsSplit.total;
-  const finalIrae = calculateIRAESAS(grossEstimate, estimatedExpenses, iraeExemption);
-  const totalTaxes = finalCaja + finalBps + finalIrae;
-
-  const resolvedBpc = resolveBpc(bpc);
-  return {
-    requiredGrossUsd: params.exchangeRate > 0 ? Math.round((grossEstimate / params.exchangeRate) * 100) / 100 : 0,
-    requiredGrossUyu: Math.round(grossEstimate),
-    estimatedTaxes: Math.round(totalTaxes),
-    accountantCost: services.accountantCost,
-    escribanaCost: services.escribanaCost,
-    facturacionCost: services.facturacionCost,
-    fondoSolidaridad: 0, // SAS: not applicable
-    cajaProfesional: finalCaja > 0 ? finalCaja : undefined,
-    bpsFonasa: finalBps > 0 ? finalBps : undefined,
-    bpsAmount: finalBpsSplit.bps > 0 ? finalBpsSplit.bps : undefined,
-    fonasaAmount: finalBpsSplit.fonasa > 0 ? finalBpsSplit.fonasa : undefined,
-    bpsRate: !useCaja ? 0.075 : undefined,
-    fonasaRate: !useCaja ? finalBpsSplit.fonasaRate : undefined,
-    irae: finalIrae > 0 ? finalIrae : iraeExemption === 'full' ? 0 : undefined,
-    iraeExemptionApplied: iraeExemption !== 'none' ? iraeExemption : undefined,
-    effectiveTaxRate: grossEstimate > 0 ? Math.round((totalTaxes / grossEstimate) * 100 * 10) / 10 : undefined,
-    familyDetail:
-      !useCaja && (family.hasSpouse || family.childrenCount > 0 || family.disabledChildrenCount > 0)
-        ? (() => {
-            const baseAmt = grossEstimate * 0.7;
-            const revRates = baseAmt > 2.5 * resolvedBpc ? FONASA_OVER_25BPC : FONASA_UNDER_25BPC;
-            const revActualBase = calculateSocialSecurityBase(grossEstimate, bpc);
-            return {
-              hasSpouse: family.hasSpouse,
-              childrenCount: family.childrenCount,
-              disabledChildrenCount: family.disabledChildrenCount,
-              spouseSurcharge: family.hasSpouse ? Math.round(revActualBase * revRates.spouse) : undefined,
-              childrenSurcharge:
-                family.childrenCount > 0
-                  ? Math.round(revActualBase * revRates.children * family.childrenCount)
-                  : undefined,
-              disabledChildrenSurcharge:
-                family.disabledChildrenCount > 0
-                  ? Math.round(revActualBase * revRates.children * family.disabledChildrenCount)
-                  : undefined,
-              childDeduction:
-                family.childrenCount > 0 ? Math.round(family.childrenCount * childDeduction(resolvedBpc)) : undefined,
-              disabledChildDeduction:
-                family.disabledChildrenCount > 0
-                  ? Math.round(family.disabledChildrenCount * disabledChildDeduction(resolvedBpc))
-                  : undefined,
-            };
-          })()
-        : undefined,
-  };
+  let above = below * 2 + 1;
+  while (!reaches(above)) {
+    below = above;
+    above *= 2;
+    if (above > Number.MAX_SAFE_INTEGER) {
+      throw new Error('targetNetUsd is too large');
+    }
+  }
+  return bisect(below, above);
 }
 
 // ============================================
 // EFFECTIVE TAX RATE UTILITY
 // ============================================
 
-/**
- * Calculate effective tax rate as percentage.
- * total taxes / grossUyu * 100, rounded to 1 decimal.
- */
-export function effectiveTaxRate(
-  grossUyu: number,
-  result: {
-    bpsFonasa: number;
-    cajaProfesional: number;
-    irpf: number;
-    irae: number;
-    fondoSolidaridad: number;
-  },
-): number {
+interface TaxAmounts {
+  bpsFonasa: number;
+  cajaProfesional: number;
+  irpf: number;
+  irae: number;
+  dividendTax?: number;
+  fondoSolidaridad: number;
+}
+
+function totalTaxes(taxes: TaxAmounts): number {
+  return (
+    taxes.bpsFonasa +
+    taxes.cajaProfesional +
+    taxes.irpf +
+    taxes.irae +
+    (taxes.dividendTax ?? 0) +
+    taxes.fondoSolidaridad
+  );
+}
+
+/** Total taxes / grossUyu * 100, rounded to 1 decimal */
+export function effectiveTaxRate(grossUyu: number, taxes: TaxAmounts): number {
   if (grossUyu <= 0) return 0;
-  const totalTaxes =
-    result.bpsFonasa + result.cajaProfesional + result.irpf + result.irae + result.fondoSolidaridad;
-  return Math.round((totalTaxes / grossUyu) * 100 * 10) / 10;
+  return Math.round((totalTaxes(taxes) / grossUyu) * 100 * 10) / 10;
 }
 
 // ============================================
 // MAIN EXPORTS (Regime-agnostic)
 // ============================================
 
-/**
- * Calculate net income after all taxes and expenses
- * Supports Unipersonal, SAS con Caja, and SAS sin Caja regimes
- */
 export function calculateNet(input: TaxCalculationInput): TaxCalculationResult {
-  switch (input.regime) {
-    case 'unipersonal':
-      return calculateNetUnipersonal(input);
-    case 'sas-con-caja':
-    case 'sas-sin-caja':
-      return calculateNetSAS(input);
-    default:
-      throw new Error(`Unknown regime: ${input.regime}`);
+  assertFinite('incomeUsd', input.incomeUsd);
+  if (input.incomeUsd < 0) {
+    throw new Error('incomeUsd cannot be negative');
   }
+  validateCommonInput(input);
+  return clampNet(evaluate(input, Math.round(input.incomeUsd * input.exchangeRate)));
 }
 
-/**
- * Reverse calculation: Given a desired net income (USD), calculate required gross income
- * Supports Unipersonal, SAS con Caja, and SAS sin Caja regimes
- */
+/** Gross income required to reach a desired monthly net */
 export function reverseCalculate(params: ReverseCalculationInput): ReverseCalculationResult {
-  switch (params.regime) {
-    case 'unipersonal':
-      return reverseCalculateUnipersonal(params);
-    case 'sas-con-caja':
-      return reverseCalculateSAS(params, true);
-    case 'sas-sin-caja':
-      return reverseCalculateSAS(params, false);
-    default:
-      throw new Error(`Unknown regime: ${params.regime}`);
+  assertFinite('targetNetUsd', params.targetNetUsd);
+  if (params.targetNetUsd < 0) {
+    throw new Error('targetNetUsd cannot be negative');
   }
+  validateCommonInput(params);
+
+  const grossUyu = findRequiredGross(params, params.targetNetUsd * params.exchangeRate);
+  const result = clampNet(evaluate(params, grossUyu));
+  return {
+    ...result,
+    requiredGrossUsd: Math.round((grossUyu / params.exchangeRate) * 100) / 100,
+    requiredGrossUyu: grossUyu,
+    estimatedTaxes: totalTaxes(result),
+  };
 }
 
-/**
- * Compare all tax regimes for the same input
- * Returns results for all regimes to find the best option
- */
 export function compareRegimes(input: Omit<TaxCalculationInput, 'regime'>): TaxCalculationResult[] {
   const regimes: TaxRegime[] = ['unipersonal', 'sas-con-caja', 'sas-sin-caja'];
   return regimes.map((regime) => calculateNet({ ...input, regime }));

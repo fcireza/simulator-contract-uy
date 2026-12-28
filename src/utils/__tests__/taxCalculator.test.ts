@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   calculateNet,
   reverseCalculate,
@@ -7,1114 +7,615 @@ import {
   calculateFondoSolidaridad,
   calculateFonasaRate,
   getIrpfBracket,
+  effectiveTaxRate,
   resolveBpc,
   DEFAULT_BPC_2026,
-  BPC as BPC_CONSTANT,
+  DEFAULT_FAMILY,
   type TaxCalculationInput,
+  type ReverseCalculationInput,
   type TaxRegime,
   type FamilySituation,
+  type IraeExemption,
 } from '../taxCalculator';
 
-// ============================================
-// TEST HELPERS
-// ============================================
-
-const BPC = 6864;
-const TOPE_BPS = 15 * BPC; // 102,960 UYU
+// Every input injects a year, so no result depends on today's date.
+const REGIMES: TaxRegime[] = ['unipersonal', 'sas-con-caja', 'sas-sin-caja'];
 
 function makeInput(overrides: Partial<TaxCalculationInput> = {}): TaxCalculationInput {
   return {
     incomeUsd: 5000,
-    exchangeRate: 39.5,
+    exchangeRate: 40,
     clientType: 'exterior',
     regime: 'unipersonal',
     useAccountant: false,
     useEscribana: false,
     useFacturacion: false,
+    year: 2026,
     ...overrides,
   };
 }
 
-const EXCHANGE_RATE = 39.5;
+/** Gross expressed directly in UYU */
+function at(grossUyu: number, overrides: Partial<TaxCalculationInput> = {}) {
+  return calculateNet(makeInput({ incomeUsd: grossUyu, exchangeRate: 1, ...overrides }));
+}
 
-// ============================================
-// VAT (IVA) CALCULATIONS
-// ============================================
+function makeReverse(overrides: Partial<ReverseCalculationInput> = {}): ReverseCalculationInput {
+  return {
+    targetNetUsd: 3000,
+    exchangeRate: 40,
+    clientType: 'exterior',
+    regime: 'unipersonal',
+    useAccountant: false,
+    useEscribana: false,
+    useFacturacion: false,
+    year: 2026,
+    ...overrides,
+  };
+}
 
-describe('calculateVAT', () => {
-  it('should return 0 for export services (exterior)', () => {
+function family(overrides: Partial<FamilySituation> = {}): FamilySituation {
+  return { ...DEFAULT_FAMILY, ...overrides };
+}
+
+describe('golden values (rate 40, exterior, no services, default category, 2026)', () => {
+  it.each([
+    [3000, 5144, 3706, 106556],
+    [5000, 6300, 15347, 173759],
+    [8000, 10080, 35386, 269940],
+  ])('unipersonal single at USD %i', (incomeUsd, fonasa, irpf, net) => {
+    const r = calculateNet(makeInput({ incomeUsd }));
+    expect(r).toMatchObject({
+      bpsAmount: 4594,
+      fonasaAmount: fonasa,
+      bpsFonasa: 4594 + fonasa,
+      irpf,
+      netUyu: net,
+      fondoSolidaridad: 0,
+      dividendTax: 0,
+      escribanaOneOff: 0,
+    });
+  });
+
+  it('unipersonal with spouse and 2 children at 200000', () => {
+    const r = calculateNet(makeInput({ family: family({ hasSpouse: true, childrenCount: 2 }) }));
+    expect(r).toMatchObject({ fonasaAmount: 11200, irpf: 13125, netUyu: 171081 });
+  });
+
+  it('SAS sin Caja at 200000', () => {
+    const r = calculateNet(makeInput({ regime: 'sas-sin-caja' }));
+    expect(r).toMatchObject({
+      bpsAmount: 6265,
+      fonasaAmount: 4239,
+      bpsFonasa: 10504,
+      cajaProfesional: 0,
+      irpf: 0,
+      irae: 50000,
+      dividendTax: 9765,
+      netUyu: 129731,
+      netUsd: 3243,
+      effectiveTaxRate: 35.1,
+    });
+  });
+
+  it('SAS sin Caja at 200000 with full exemption', () => {
+    const r = calculateNet(makeInput({ regime: 'sas-sin-caja', iraeExemption: 'full' }));
+    expect(r).toMatchObject({
+      irae: 0,
+      dividendTax: 0,
+      netUyu: 189496,
+      iraeExemptionApplied: 'full',
+    });
+  });
+
+  it('SAS con Caja at 200000', () => {
+    const r = calculateNet(makeInput({ regime: 'sas-con-caja' }));
+    expect(r).toMatchObject({
+      cajaProfesional: 13441,
+      bpsFonasa: 0,
+      irae: 50000,
+      dividendTax: 9559,
+      netUyu: 127000,
+    });
+  });
+});
+
+describe('S2 unipersonal retirement', () => {
+  it('does not depend on billing', () => {
+    expect(at(1000).bpsAmount).toBe(4594);
+    expect(at(900000).bpsAmount).toBe(4594);
+    expect(at(200000).bpsRate).toBeCloseTo(0.226, 10);
+  });
+
+  it('uses the selected category', () => {
+    expect(at(200000, { bpsCategoryBfc: 15 }).bpsAmount).toBe(6265);
+  });
+
+  it('never goes below the 11 BFC minimum', () => {
+    expect(at(200000, { bpsCategoryBfc: 5 }).bpsAmount).toBe(4594);
+  });
+});
+
+describe('S3 unipersonal FONASA', () => {
+  const covered = { hasOtherFonasaCoverage: true };
+
+  it('changes rate just above a base of 2.5 BPC', () => {
+    expect(at(24514, covered)).toMatchObject({ fonasaAmount: 515, fonasaRate: 0.03 });
+    expect(at(24515, covered)).toMatchObject({ fonasaAmount: 772, fonasaRate: 0.045 });
+  });
+
+  it('adds only the spouse below 2.5 BPC', () => {
+    expect(calculateFonasaRate(24514, family({ hasSpouse: true }))).toBe(0.05);
+    expect(calculateFonasaRate(24514, family({ childrenCount: 3 }))).toBe(0.03);
+    expect(calculateFonasaRate(24514, family({ hasSpouse: true, childrenCount: 1 }))).toBe(0.05);
+  });
+
+  it.each([
+    ['single', family(), 6300],
+    ['one child', family({ childrenCount: 1 }), 8400],
+    ['three children', family({ childrenCount: 3 }), 8400],
+    ['disabled child', family({ disabledChildrenCount: 1 }), 8400],
+    ['both kinds of children', family({ childrenCount: 2, disabledChildrenCount: 1 }), 8400],
+    ['spouse', family({ hasSpouse: true }), 9100],
+    ['spouse and children', family({ hasSpouse: true, childrenCount: 4 }), 11200],
+  ])('charges a flat family rate: %s', (_name, fam, expected) => {
+    expect(at(200000, { family: fam }).fonasaAmount).toBe(expected);
+  });
+
+  it('has no cap', () => {
+    expect(at(1000000).fonasaAmount).toBe(31500);
+  });
+
+  it('applies the minimum unless there is other coverage', () => {
+    expect(at(120000).fonasaAmount).toBe(5144);
+    expect(at(120000, covered).fonasaAmount).toBe(3780);
+  });
+
+  it('reports the family surcharges actually paid', () => {
+    const r = at(200000, { family: family({ hasSpouse: true, childrenCount: 2 }) });
+    expect(r.familyDetail).toMatchObject({
+      spouseSurcharge: 2800,
+      childrenSurcharge: 2100,
+      childDeduction: 22880,
+    });
+  });
+});
+
+describe('S3 zero income', () => {
+  it.each(REGIMES)('charges nothing in %s', (regime) => {
+    const r = calculateNet(
+      makeInput({
+        regime,
+        incomeUsd: 0,
+        family: family({ graduationYear: 2018, careerDuration: 'udelar5plus' }),
+      }),
+    );
+    expect(r).toMatchObject({
+      bpsFonasa: 0,
+      cajaProfesional: 0,
+      irpf: 0,
+      irae: 0,
+      dividendTax: 0,
+      fondoSolidaridad: 0,
+      netUyu: 0,
+      netUsd: 0,
+      effectiveTaxRate: 0,
+    });
+  });
+});
+
+describe('S4 unipersonal IRPF', () => {
+  it('uses 14% up to a gross of 15 BPC and 8% above', () => {
+    expect(at(102960).irpf).toBe(1424);
+    expect(at(102961).irpf).toBe(1917);
+  });
+
+  it('counts disabled children double as a deduction', () => {
+    expect(at(320000, { family: family({ disabledChildrenCount: 1 }) }).irpf).toBe(33286);
+  });
+
+  it('deducts the Fondo de Solidaridad', () => {
+    expect(at(200000, { family: family({ graduationYear: 2020 }) })).toMatchObject({
+      fondoSolidaridad: 572,
+      irpf: 15301,
+    });
+  });
+
+  it('is never negative and reports no bracket when zero', () => {
+    const r = at(60000);
+    expect(r.irpf).toBe(0);
+    expect(r.appliedIrpfBracket).toBeUndefined();
+  });
+
+  it('reports the bracket of 70% of gross', () => {
+    expect(at(200000).appliedIrpfBracket).toMatchObject({ rate: 0.24, limitBpc: 30 });
+  });
+});
+
+describe('S5 Fondo de Solidaridad', () => {
+  const fondo = (years: number, careerDuration?: FamilySituation['careerDuration'], gross = 200000) =>
+    calculateFondoSolidaridad(gross, { graduationYear: 2040 - years, careerDuration }, 2040);
+
+  it.each([
+    [4, 0, 0, 0],
+    [5, 286, 572, 1049],
+    [9, 286, 572, 1049],
+    [10, 572, 1144, 1621],
+    [29, 572, 1144, 1621],
+    [30, 0, 0, 0],
+  ])('year %i since graduation', (years, under4, fourPlus, udelar) => {
+    expect(fondo(years, 'under4')).toBe(under4);
+    expect(fondo(years, 'fourPlus')).toBe(fourPlus);
+    expect(fondo(years, 'udelar5plus')).toBe(udelar);
+  });
+
+  it('defaults to fourPlus', () => {
+    expect(fondo(6)).toBe(572);
+  });
+
+  it('needs a gross above 8 BPC, and above 6 BPC for the additional', () => {
+    expect(fondo(6, 'fourPlus', 54912)).toBe(0);
+    expect(fondo(6, 'fourPlus', 54913)).toBe(572);
+    expect(fondo(6, 'udelar5plus', 41184)).toBe(0);
+    expect(fondo(6, 'udelar5plus', 41185)).toBe(477);
+    expect(fondo(6, 'udelar5plus', 54913)).toBe(1049);
+  });
+
+  it('is 0 for non graduates', () => {
+    expect(calculateFondoSolidaridad(500000, { graduationYear: 0 }, 2040)).toBe(0);
+  });
+
+  it('uses the injected year in calculateNet', () => {
+    const fam = family({ graduationYear: 2022 });
+    expect(at(200000, { family: fam, year: 2026 }).fondoSolidaridad).toBe(0);
+    expect(at(200000, { family: fam, year: 2027 }).fondoSolidaridad).toBe(572);
+  });
+
+  it.each(['sas-con-caja', 'sas-sin-caja'] as const)('does not apply to %s', (regime) => {
+    expect(at(200000, { regime, family: family({ graduationYear: 2018 }) }).fondoSolidaridad).toBe(0);
+  });
+});
+
+describe('S6 SAS sin Caja contributions', () => {
+  const sas = { regime: 'sas-sin-caja' as const };
+
+  it.each([
+    ['single', family(), 4239],
+    ['children', family({ childrenCount: 3 }), 4908],
+    ['disabled child', family({ disabledChildrenCount: 1 }), 4908],
+    ['spouse', family({ hasSpouse: true }), 5131],
+    ['spouse and children', family({ hasSpouse: true, childrenCount: 1 }), 5800],
+  ])('charges fixed FONASA: %s', (_name, fam, expected) => {
+    for (const gross of [30000, 900000]) {
+      expect(at(gross, { ...sas, family: fam })).toMatchObject({ fonasaAmount: expected, bpsAmount: 6265 });
+    }
+  });
+
+  it('charges no FONASA with other coverage', () => {
+    expect(at(200000, { ...sas, hasOtherFonasaCoverage: true })).toMatchObject({
+      fonasaAmount: 0,
+      bpsFonasa: 6265,
+    });
+  });
+
+  it('keeps the category at 15 BFC or above', () => {
+    expect(at(200000, { ...sas, bpsCategoryBfc: 11 }).bpsAmount).toBe(6265);
+    expect(at(200000, { ...sas, bpsCategoryBfc: 20 }).bpsAmount).toBe(8353);
+  });
+
+  it('reports family surcharges without IRPF deductions', () => {
+    const r = at(200000, { ...sas, family: family({ hasSpouse: true, childrenCount: 1 }) });
+    expect(r.familyDetail).toMatchObject({ spouseSurcharge: 892, childrenSurcharge: 669 });
+    expect(r.familyDetail?.childDeduction).toBeUndefined();
+  });
+});
+
+describe('S7 SAS con Caja', () => {
+  const caja = (overrides: Partial<TaxCalculationInput>) =>
+    at(200000, { regime: 'sas-con-caja', ...overrides }).cajaProfesional;
+
+  it.each([
+    [2026, 13441],
+    [2027, 14096],
+    [2028, 14752],
+    [2031, 14752],
+  ])('uses the rate of %i', (year, expected) => {
+    expect(caja({ year })).toBe(expected);
+  });
+
+  it('uses the selected category', () => {
+    expect(caja({ cajaCategory: 1 })).toBe(7105);
+    expect(caja({ cajaCategory: 10 })).toBe(37314);
+  });
+
+  it('does not depend on billing', () => {
+    expect(at(30000, { regime: 'sas-con-caja' }).cajaProfesional).toBe(13441);
+  });
+
+  it.each([0, 11, 2.5])('rejects category %s', (cajaCategory) => {
+    expect(() => caja({ cajaCategory })).toThrow('cajaCategory');
+  });
+
+  describe('default year', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('is the current calendar year', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2028, 5, 15));
+      expect(caja({ year: undefined })).toBe(14752);
+    });
+  });
+});
+
+describe('S8 IRAE and dividends', () => {
+  const services = { useAccountant: true, useFacturacion: true };
+
+  it('deducts services but not contributions from IRAE', () => {
+    expect(at(200000, { regime: 'sas-con-caja', ...services })).toMatchObject({
+      deductibleExpenses: 8000,
+      irae: 48000,
+      dividendTax: 9139,
+      netUyu: 121420,
+    });
+  });
+
+  it('charges no dividend tax without profit', () => {
+    expect(at(10000, { regime: 'sas-con-caja' })).toMatchObject({ dividendTax: 0, netUyu: 0 });
+  });
+
+  it.each(['partial', 'whatever'])('reads a stored "%s" exemption as none', (stored) => {
+    const overrides = { regime: 'sas-con-caja' as const, iraeExemption: stored as IraeExemption };
+    const r = at(200000, overrides);
+    expect(r).toMatchObject({ irae: 50000, dividendTax: 9559 });
+    expect(r.iraeExemptionApplied).toBeUndefined();
+  });
+
+  it('includes dividends in the effective rate', () => {
+    const base = { bpsFonasa: 0, cajaProfesional: 0, irpf: 0, irae: 100, fondoSolidaridad: 0 };
+    expect(effectiveTaxRate(1000, base)).toBe(10);
+    expect(effectiveTaxRate(1000, { ...base, dividendTax: 50 })).toBe(15);
+  });
+});
+
+describe('S9 escribana', () => {
+  it.each(['sas-con-caja', 'sas-sin-caja'] as const)('is a one-off outside the net in %s', (regime) => {
+    const without = at(200000, { regime });
+    const withIt = at(200000, { regime, useEscribana: true });
+    expect(withIt).toMatchObject({
+      escribanaOneOff: 8000,
+      netUyu: without.netUyu,
+      irae: without.irae,
+      deductibleExpenses: 0,
+    });
+    expect(at(200000, { regime, useEscribana: true, escribanaCost: 12345 }).escribanaOneOff).toBe(12345);
+    expect(without.escribanaOneOff).toBe(0);
+  });
+
+  it('is ignored for unipersonal', () => {
+    const r = at(200000, { useEscribana: true });
+    expect(r.escribanaOneOff).toBe(0);
+    expect(r.netUyu).toBe(at(200000).netUyu);
+  });
+});
+
+describe('service costs', () => {
+  it('uses defaults and custom values, and subtracts them from the net', () => {
+    const defaults = at(200000, { useAccountant: true, useFacturacion: true });
+    expect(defaults).toMatchObject({ accountantCost: 5000, facturacionCost: 3000, netUyu: 173759 - 8000 });
+
+    const custom = at(200000, {
+      useAccountant: true,
+      useFacturacion: true,
+      accountantCost: 7000,
+      facturacionCost: 4500,
+    });
+    expect(custom).toMatchObject({ accountantCost: 7000, facturacionCost: 4500, netUyu: 173759 - 11500 });
+  });
+
+  it('charges nothing for unused services', () => {
+    expect(at(200000, { accountantCost: 7000 })).toMatchObject({ accountantCost: 0, facturacionCost: 0 });
+  });
+});
+
+describe('VAT', () => {
+  it('is 22% for local clients and 0 for exports or no income', () => {
+    expect(calculateVAT(100000, 'local')).toBe(22000);
     expect(calculateVAT(100000, 'exterior')).toBe(0);
-  });
-
-  it('should calculate 22% VAT for local services', () => {
-    const income = 100000;
-    expect(calculateVAT(income, 'local')).toBe(Math.round(income * 0.22));
-  });
-
-  it('should return 0 for zero income', () => {
     expect(calculateVAT(0, 'local')).toBe(0);
-    expect(calculateVAT(0, 'exterior')).toBe(0);
+  });
+
+  it('does not change the net or the effective rate', () => {
+    const local = at(200000, { clientType: 'local' });
+    expect(local).toMatchObject({ vat: 44000, netUyu: 173759, effectiveTaxRate: at(200000).effectiveTaxRate });
   });
 });
-
-// ============================================
-// AUTOMATIC CALCULATIONS (family, fondosol)
-// ============================================
-
-describe('calculateFondoSolidaridad', () => {
-  it('should return 0 for non-graduates', () => {
-    expect(calculateFondoSolidaridad(500000, 0)).toBe(0);
-  });
-
-  it('should return 0 if less than 5 years since graduation', () => {
-    expect(calculateFondoSolidaridad(500000, 2024)).toBe(0); // only 2 years
-  });
-
-  it('should return 0 if income below 8 BPC', () => {
-    // 8 BPC = 54,912 UYU
-    expect(calculateFondoSolidaridad(50000, 2018)).toBe(0); // 8 years grad, but low income
-  });
-
-  it('should apply for graduate 5+ years with income > 8 BPC', () => {
-    // Graduated 2018, income 100,000 UYU (> 8 BPC = 54,912)
-    const result = calculateFondoSolidaridad(100000, 2018);
-    expect(result).toBeGreaterThan(0);
-  });
-
-  it('should scale with income level (0.5/1/2 BPC)', () => {
-    // Low bracket: 8-15 BPC
-    const low = calculateFondoSolidaridad(80000, 2018);
-    // Mid bracket: 15-30 BPC
-    const mid = calculateFondoSolidaridad(150000, 2018);
-    // High bracket: 30+ BPC
-    const high = calculateFondoSolidaridad(300000, 2018);
-
-    expect(high).toBeGreaterThan(mid);
-    expect(mid).toBeGreaterThanOrEqual(low);
-  });
-});
-
-describe('calculateFonasaRate', () => {
-  const family: FamilySituation = { hasSpouse: false, childrenCount: 0, disabledChildrenCount: 0, graduationYear: 0 };
-
-  it('should use lower rate for income under 2.5 BPC base', () => {
-    // base = gross * 0.70; if base <= 2.5 * BPC = 17,160, use lower rates
-    const rate = calculateFonasaRate(20000, family);
-    expect(rate).toBe(0.08); // 8% base
-  });
-
-  it('should use higher rate for income over 2.5 BPC base', () => {
-    // base = gross * 0.70; if base > 2.5 * BPC, use higher rates
-    const rate = calculateFonasaRate(100000, family);
-    expect(rate).toBe(0.095); // 9.5% base
-  });
-
-  it('should add spouse surcharge', () => {
-    const withSpouse: FamilySituation = { ...family, hasSpouse: true };
-    const rate = calculateFonasaRate(100000, withSpouse);
-    expect(rate).toBe(0.115); // 9.5% + 2%
-  });
-
-  it('should add children surcharge for income > 2.5 BPC', () => {
-    const withChildren: FamilySituation = { ...family, childrenCount: 2 };
-    const rate = calculateFonasaRate(100000, withChildren);
-    expect(rate).toBe(0.095 + 0.015 * 2); // 9.5% + 1.5% * 2
-  });
-
-  it('should add both spouse and children', () => {
-    const full: FamilySituation = { hasSpouse: true, childrenCount: 1, disabledChildrenCount: 0, graduationYear: 0 };
-    const rate = calculateFonasaRate(100000, full);
-    expect(rate).toBe(0.095 + 0.02 + 0.015); // 9.5% + 2% + 1.5%
-  });
-});
-
-// ============================================
-// UNIPERSONAL REGIME — FORWARD CALCULATION
-// ============================================
-
-describe('calculateNet — Unipersonal', () => {
-  describe('basic calculation', () => {
-    it('should calculate net income for exterior client', () => {
-      const result = calculateNet(makeInput({ incomeUsd: 5000 }));
-
-      expect(result.incomeUyu).toBe(5000 * EXCHANGE_RATE);
-      expect(result.vat).toBe(0); // exterior = 0% VAT
-      expect(result.cajaProfesional).toBe(0);
-      expect(result.irae).toBe(0);
-      expect(result.deductibleExpenses).toBe(0);
-      expect(result.netUsd).toBeGreaterThan(0);
-    });
-
-    it('should calculate VAT for local client', () => {
-      const result = calculateNet(makeInput({ clientType: 'local' }));
-      expect(result.vat).toBeGreaterThan(0);
-    });
-
-    it('should handle zero income', () => {
-      const result = calculateNet(makeInput({ incomeUsd: 0 }));
-      expect(result.incomeUyu).toBe(0);
-      expect(result.bpsFonasa).toBe(0);
-      expect(result.irpf).toBe(0);
-      expect(result.netUyu).toBe(0);
-      expect(result.netUsd).toBe(0);
-    });
-
-    it('should return positive net for small income', () => {
-      const result = calculateNet(makeInput({ incomeUsd: 1000 }));
-      expect(result.netUyu).toBeGreaterThan(0);
-    });
-  });
-
-  describe('BPS + FONASA', () => {
-    it('should cap BPS base at 15 BPCs (tope BPS)', () => {
-      // Income above the tope: gross = 200,000 -> 70% = 140,000 > TOPE_BPS
-      const gross = 200000;
-      const result = calculateNet(makeInput({ incomeUsd: gross / EXCHANGE_RATE }));
-      // Capped at TOPE_BPS * (0.15 BPS + 0.095 FONASA for default family, no children)
-      expect(result.bpsFonasa).toBe(Math.round(TOPE_BPS * (0.15 + 0.095)));
-    });
-
-    it('should vary BPS with family situation', () => {
-      const withoutFamily = calculateNet(makeInput({ incomeUsd: 5000 }));
-      const withFamily = calculateNet(
-        makeInput({
-          incomeUsd: 5000,
-          family: { hasSpouse: true, childrenCount: 1, disabledChildrenCount: 0, graduationYear: 0 },
-        }),
-      );
-
-      // With family, FONASA rate is higher -> BPS+FONASA should be higher
-      expect(withFamily.bpsFonasa).toBeGreaterThan(withoutFamily.bpsFonasa);
-    });
-  });
-
-  describe('IRPF progressive brackets (8 tiers)', () => {
-    it('should have 0 IRPF for income below first bracket', () => {
-      // IRPF 0% bracket: taxable income <= 7 BPC (= 48,048 UYU)
-      // With low income, BPS takes ~24.5%, so gross needs to be ~58K UYU or less
-      const result = calculateNet(makeInput({ incomeUsd: 1000 }));
-      expect(result.irpf).toBe(0);
-    });
-
-    it('should apply IRPF for mid-range income', () => {
-      const result = calculateNet(makeInput({ incomeUsd: 8000 }));
-      expect(result.irpf).toBeGreaterThan(0);
-    });
-
-    it('should apply higher brackets for very high income', () => {
-      const result = calculateNet(makeInput({ incomeUsd: 80000 }));
-      expect(result.irpf).toBeGreaterThan(0);
-    });
-
-    it('should progressively increase IRPF as income increases', () => {
-      const low = calculateNet(makeInput({ incomeUsd: 5000 }));
-      const mid = calculateNet(makeInput({ incomeUsd: 10000 }));
-      const high = calculateNet(makeInput({ incomeUsd: 20000 }));
-
-      expect(mid.irpf).toBeGreaterThan(low.irpf);
-      expect(high.irpf).toBeGreaterThan(mid.irpf);
-    });
-
-    it('should reduce IRPF with child deductions', () => {
-      const noChildren = calculateNet(makeInput({ incomeUsd: 10000 }));
-      const withChildren = calculateNet(
-        makeInput({
-          incomeUsd: 10000,
-          family: { hasSpouse: false, childrenCount: 2, disabledChildrenCount: 0, graduationYear: 0 },
-        }),
-      );
-
-      // Children provide IRPF deductions -> lower tax
-      expect(withChildren.irpf).toBeLessThanOrEqual(noChildren.irpf);
-    });
-  });
-
-  describe('Fondo de Solidaridad', () => {
-    it('should not apply for non-graduates', () => {
-      const result = calculateNet(makeInput({ incomeUsd: 10000 }));
-      expect(result.fondoSolidaridad).toBe(0);
-    });
-
-    it('should apply for graduates 5+ years with sufficient income', () => {
-      const result = calculateNet(
-        makeInput({
-          incomeUsd: 10000, // ~395,000 UYU > 8 BPC
-          family: { hasSpouse: false, childrenCount: 0, disabledChildrenCount: 0, graduationYear: 2018 },
-        }),
-      );
-      expect(result.fondoSolidaridad).toBeGreaterThan(0);
-    });
-
-    it('should reduce net income when Fondo de Solidaridad applies', () => {
-      const noFondosol = calculateNet(makeInput({ incomeUsd: 10000 }));
-      const withFondosol = calculateNet(
-        makeInput({
-          incomeUsd: 10000,
-          family: { hasSpouse: false, childrenCount: 0, disabledChildrenCount: 0, graduationYear: 2018 },
-        }),
-      );
-
-      // Same gross, but with Fondosol the net should be lower
-      expect(withFondosol.netUyu).toBeLessThan(noFondosol.netUyu);
-    });
-  });
-
-  describe('service costs', () => {
-    it('should not deduct service costs when not used', () => {
-      const result = calculateNet(
-        makeInput({
-          useAccountant: false,
-          useEscribana: false,
-          useFacturacion: false,
-        }),
-      );
-      expect(result.accountantCost).toBe(0);
-      expect(result.escribanaCost).toBe(0);
-      expect(result.facturacionCost).toBe(0);
-    });
-
-    it('should deduct default service costs when used', () => {
-      const result = calculateNet(
-        makeInput({
-          useAccountant: true,
-          useEscribana: true,
-          useFacturacion: true,
-        }),
-      );
-      expect(result.accountantCost).toBe(5000);
-      expect(result.escribanaCost).toBe(8000);
-      expect(result.facturacionCost).toBe(3000);
-    });
-
-    it('should use custom service costs when provided', () => {
-      const result = calculateNet(
-        makeInput({
-          useAccountant: true,
-          useEscribana: true,
-          useFacturacion: true,
-          accountantCost: 7000,
-          escribanaCost: 10000,
-          facturacionCost: 4500,
-        }),
-      );
-      expect(result.accountantCost).toBe(7000);
-      expect(result.escribanaCost).toBe(10000);
-      expect(result.facturacionCost).toBe(4500);
-    });
-
-    it('should reduce net by service costs', () => {
-      const withoutServices = calculateNet(makeInput());
-      const withServices = calculateNet(
-        makeInput({
-          useAccountant: true,
-          useEscribana: true,
-          useFacturacion: true,
-        }),
-      );
-      const totalServices = 5000 + 8000 + 3000;
-      expect(withoutServices.netUyu - withServices.netUyu).toBe(totalServices);
-    });
-  });
-});
-
-// ============================================
-// SAS CON CAJA — FORWARD CALCULATION
-// ============================================
-
-describe('calculateNet — SAS con Caja', () => {
-  it('should calculate caja profesional instead of BPS', () => {
-    const result = calculateNet(
-      makeInput({
-        regime: 'sas-con-caja',
-        incomeUsd: 5000,
-      }),
-    );
-
-    expect(result.cajaProfesional).toBeGreaterThan(0);
-    expect(result.bpsFonasa).toBe(0);
-    expect(result.irpf).toBe(0);
-    expect(result.irae).toBeGreaterThan(0);
-  });
-
-  it('should calculate caja on 70% of gross at 22.5%, capped at 15 BPCs', () => {
-    const result = calculateNet(
-      makeInput({
-        regime: 'sas-con-caja',
-        incomeUsd: 5000,
-      }),
-    );
-    // Capped at TOPE_BPS * 0.225
-    expect(result.cajaProfesional).toBe(Math.round(TOPE_BPS * 0.225));
-  });
-
-  it('should calculate caja without cap for lower income', () => {
-    const gross = 100000; // below tope
-    const expectedCaja = Math.round(gross * 0.7 * 0.225);
-    const result = calculateNet(
-      makeInput({
-        regime: 'sas-con-caja',
-        incomeUsd: gross / EXCHANGE_RATE,
-      }),
-    );
-    expect(result.cajaProfesional).toBe(expectedCaja);
-  });
-
-  it('should calculate IRAE on profits after deductible expenses', () => {
-    const result = calculateNet(
-      makeInput({
-        regime: 'sas-con-caja',
-        useAccountant: true,
-      }),
-    );
-
-    const incomeUyu = 5000 * EXCHANGE_RATE;
-    const expenses = 5000; // default accountant
-    const expectedIrae = Math.round((incomeUyu - expenses) * 0.25);
-    expect(result.irae).toBe(expectedIrae);
-  });
-
-  it('should include service costs as deductible expenses', () => {
-    const result = calculateNet(
-      makeInput({
-        regime: 'sas-con-caja',
-        useAccountant: true,
-        useEscribana: true,
-        useFacturacion: true,
-      }),
-    );
-    expect(result.deductibleExpenses).toBe(5000 + 8000 + 3000);
-  });
-
-  it('should calculate net as gross - caja - irae - deductible expenses', () => {
-    const result = calculateNet(
-      makeInput({
-        regime: 'sas-con-caja',
-        useAccountant: true,
-      }),
-    );
-    const expected = result.incomeUyu - result.cajaProfesional - result.irae - result.deductibleExpenses;
-    expect(result.netUyu).toBe(expected);
-  });
-
-  it('should not apply Fondo de Solidaridad for SAS', () => {
-    const result = calculateNet(
-      makeInput({
-        regime: 'sas-con-caja',
-        incomeUsd: 10000,
-        family: { hasSpouse: false, childrenCount: 0, disabledChildrenCount: 0, graduationYear: 2018 },
-      }),
-    );
-    expect(result.fondoSolidaridad).toBe(0);
-  });
-});
-
-// ============================================
-// SAS SIN CAJA — FORWARD CALCULATION
-// ============================================
-
-describe('calculateNet — SAS sin Caja', () => {
-  it('should calculate BPS comun instead of caja profesional', () => {
-    const result = calculateNet(
-      makeInput({
-        regime: 'sas-sin-caja',
-        incomeUsd: 5000,
-      }),
-    );
-
-    expect(result.bpsFonasa).toBeGreaterThan(0);
-    expect(result.cajaProfesional).toBe(0);
-    expect(result.irae).toBeGreaterThan(0);
-  });
-
-  it('should calculate BPS comun split into BPS (7.5%) + FONASA variable, capped at 15 BPCs', () => {
-    const result = calculateNet(
-      makeInput({
-        regime: 'sas-sin-caja',
-        incomeUsd: 5000,
-      }),
-    );
-    // Default family (no spouse/kids) → FONASA at 9.5% (over 2.5 BPC)
-    const socialBase = TOPE_BPS;
-    const expectedBps = Math.round(socialBase * 0.075);
-    const expectedFonasa = Math.round(socialBase * 0.095);
-    expect(result.bpsFonasa).toBe(expectedBps + expectedFonasa);
-    expect(result.bpsAmount).toBe(expectedBps);
-    expect(result.fonasaAmount).toBe(expectedFonasa);
-    expect(result.bpsRate).toBe(0.075);
-    expect(result.fonasaRate).toBe(0.095);
-  });
-
-  it('should calculate BPS comun split without cap for lower income', () => {
-    const gross = 100000; // below tope
-    const socialBase = gross * 0.7;
-    const expectedBps = Math.round(socialBase * 0.075);
-    const expectedFonasa = Math.round(socialBase * 0.095);
-    const result = calculateNet(
-      makeInput({
-        regime: 'sas-sin-caja',
-        incomeUsd: gross / EXCHANGE_RATE,
-      }),
-    );
-    expect(result.bpsFonasa).toBe(expectedBps + expectedFonasa);
-    expect(result.bpsAmount).toBe(expectedBps);
-    expect(result.fonasaAmount).toBe(expectedFonasa);
-  });
-
-  it('should calculate IRAE on profits', () => {
-    const result = calculateNet(
-      makeInput({
-        regime: 'sas-sin-caja',
-        incomeUsd: 5000,
-      }),
-    );
-    const expectedIrae = Math.round(5000 * EXCHANGE_RATE * 0.25);
-    expect(result.irae).toBe(expectedIrae);
-  });
-});
-
-// ============================================
-// REGIME COMPARISON
-// ============================================
 
 describe('compareRegimes', () => {
-  it('should return results for all 3 regimes', () => {
-    const results = compareRegimes(
-      makeInput({
-        incomeUsd: 5000,
-        clientType: 'exterior',
-        useAccountant: true,
-      }),
-    );
-
-    expect(results).toHaveLength(3);
-    expect(results[0].incomeUyu).toBe(results[1].incomeUyu);
-    expect(results[0].incomeUyu).toBe(results[2].incomeUyu);
-  });
-
-  it('should return different net amounts per regime', () => {
-    const results = compareRegimes(makeInput({ incomeUsd: 5000 }));
-    const nets = results.map((r) => r.netUyu);
-    const uniqueNets = new Set(nets);
-    expect(uniqueNets.size).toBeGreaterThan(1);
-  });
-
-  it('should correctly label regimes in results', () => {
-    const results = compareRegimes(makeInput({ incomeUsd: 10000 }));
-
-    expect(results[0].irpf).toBeGreaterThan(0); // unipersonal
-    expect(results[0].irae).toBe(0);
-    expect(results[1].irpf).toBe(0); // sas-con-caja
-    expect(results[1].irae).toBeGreaterThan(0);
-    expect(results[2].irpf).toBe(0); // sas-sin-caja
-    expect(results[2].irae).toBeGreaterThan(0);
-  });
-
-  it('should pass family situation through all regimes', () => {
-    const results = compareRegimes(
-      makeInput({
-        incomeUsd: 10000,
-        family: { hasSpouse: true, childrenCount: 2, disabledChildrenCount: 0, graduationYear: 2018 },
-      }),
-    );
-
-    // Unipersonal should have family-affected BPS and Fondosol
-    expect(results[0].fondoSolidaridad).toBeGreaterThan(0);
-    // SAS should not have Fondosol
-    expect(results[1].fondoSolidaridad).toBe(0);
-    expect(results[2].fondoSolidaridad).toBe(0);
+  it('returns the three regimes in order', () => {
+    const results = compareRegimes(makeInput());
+    expect(results.map((r) => r.netUyu)).toEqual([173759, 127000, 129731]);
   });
 });
 
-// ============================================
-// REVERSE CALCULATION — UNIPERSONAL
-// ============================================
+describe('input validation', () => {
+  const nonFinite = [NaN, Infinity, -Infinity];
+  const fields = [
+    'incomeUsd',
+    'exchangeRate',
+    'accountantCost',
+    'escribanaCost',
+    'facturacionCost',
+    'bpc',
+    'bpsCategoryBfc',
+    'cajaCategory',
+    'year',
+  ] as const;
 
-describe('reverseCalculate — Unipersonal', () => {
-  it('should calculate required gross for a target net', () => {
-    const result = reverseCalculate({
-      targetNetUsd: 3000,
-      exchangeRate: EXCHANGE_RATE,
-      clientType: 'exterior',
-      regime: 'unipersonal',
-      useAccountant: false,
-      useEscribana: false,
-      useFacturacion: false,
-    });
-
-    expect(result.requiredGrossUsd).toBeGreaterThan(3000);
-    expect(result.requiredGrossUyu).toBeGreaterThan(0);
-    expect(result.estimatedTaxes).toBeGreaterThan(0);
+  it.each(fields)('rejects a non-finite %s', (field) => {
+    for (const value of nonFinite) {
+      expect(() => calculateNet(makeInput({ [field]: value }))).toThrow(field);
+    }
   });
 
-  it('should produce a forward net close to the target', () => {
-    const targetNet = 3000;
-    const reverse = reverseCalculate({
-      targetNetUsd: targetNet,
-      exchangeRate: EXCHANGE_RATE,
-      clientType: 'exterior',
-      regime: 'unipersonal',
-      useAccountant: false,
-      useEscribana: false,
-      useFacturacion: false,
-    });
-
-    const forward = calculateNet(
-      makeInput({
-        incomeUsd: reverse.requiredGrossUsd,
-        useAccountant: false,
-        useEscribana: false,
-        useFacturacion: false,
-      }),
-    );
-
-    const netUsdDiff = Math.abs(forward.netUsd - targetNet);
-    expect(netUsdDiff).toBeLessThan(50);
+  it.each(['childrenCount', 'disabledChildrenCount', 'graduationYear'] as const)('rejects a non-finite %s', (field) => {
+    for (const value of nonFinite) {
+      expect(() => calculateNet(makeInput({ family: family({ [field]: value }) }))).toThrow(field);
+    }
   });
 
-  it('should include service costs in reverse calculation', () => {
-    const withoutServices = reverseCalculate({
-      targetNetUsd: 3000,
-      exchangeRate: EXCHANGE_RATE,
-      clientType: 'exterior',
-      regime: 'unipersonal',
-      useAccountant: false,
-      useEscribana: false,
-      useFacturacion: false,
-    });
-
-    const withServices = reverseCalculate({
-      targetNetUsd: 3000,
-      exchangeRate: EXCHANGE_RATE,
-      clientType: 'exterior',
-      regime: 'unipersonal',
-      useAccountant: true,
-      useEscribana: true,
-      useFacturacion: true,
-    });
-
-    expect(withServices.requiredGrossUsd).toBeGreaterThan(withoutServices.requiredGrossUsd);
-    expect(withServices.accountantCost).toBe(5000);
-    expect(withServices.escribanaCost).toBe(8000);
-    expect(withServices.facturacionCost).toBe(3000);
+  it.each(['accountantCost', 'escribanaCost', 'facturacionCost'] as const)('rejects a negative %s', (field) => {
+    expect(() => calculateNet(makeInput({ [field]: -1 }))).toThrow(`${field} cannot be negative`);
+    expect(() => reverseCalculate(makeReverse({ [field]: -1 }))).toThrow(`${field} cannot be negative`);
   });
 
-  it('should include Fondo de Solidaridad in reverse calculation', () => {
-    const result = reverseCalculate({
-      targetNetUsd: 3000,
-      exchangeRate: EXCHANGE_RATE,
-      clientType: 'exterior',
-      regime: 'unipersonal',
-      useAccountant: false,
-      useEscribana: false,
-      useFacturacion: false,
-      family: { hasSpouse: false, childrenCount: 0, disabledChildrenCount: 0, graduationYear: 2018 },
-    });
-
-    expect(result.fondoSolidaridad).toBeGreaterThanOrEqual(0);
-  });
-});
-
-// ============================================
-// REVERSE CALCULATION — SAS
-// ============================================
-
-describe('reverseCalculate — SAS', () => {
-  it('should calculate required gross for SAS con Caja', () => {
-    const result = reverseCalculate({
-      targetNetUsd: 3000,
-      exchangeRate: EXCHANGE_RATE,
-      clientType: 'exterior',
-      regime: 'sas-con-caja',
-      useAccountant: false,
-      useEscribana: false,
-      useFacturacion: false,
-    });
-
-    expect(result.requiredGrossUsd).toBeGreaterThan(3000);
-  });
-
-  it('should calculate required gross for SAS sin Caja', () => {
-    const result = reverseCalculate({
-      targetNetUsd: 3000,
-      exchangeRate: EXCHANGE_RATE,
-      clientType: 'exterior',
-      regime: 'sas-sin-caja',
-      useAccountant: false,
-      useEscribana: false,
-      useFacturacion: false,
-    });
-
-    expect(result.requiredGrossUsd).toBeGreaterThan(3000);
-  });
-
-  it('should produce a forward net close to the target for SAS con Caja', () => {
-    const targetNet = 3000;
-    const reverse = reverseCalculate({
-      targetNetUsd: targetNet,
-      exchangeRate: EXCHANGE_RATE,
-      clientType: 'exterior',
-      regime: 'sas-con-caja',
-      useAccountant: false,
-      useEscribana: false,
-      useFacturacion: false,
-    });
-
-    const forward = calculateNet(
-      makeInput({
-        incomeUsd: reverse.requiredGrossUsd,
-        regime: 'sas-con-caja',
-        useAccountant: false,
-        useEscribana: false,
-        useFacturacion: false,
-      }),
-    );
-
-    const netUsdDiff = Math.abs(forward.netUsd - targetNet);
-    expect(netUsdDiff).toBeLessThan(50);
-  });
-
-  it('should produce a forward net close to the target for SAS sin Caja', () => {
-    const targetNet = 3000;
-    const reverse = reverseCalculate({
-      targetNetUsd: targetNet,
-      exchangeRate: EXCHANGE_RATE,
-      clientType: 'exterior',
-      regime: 'sas-sin-caja',
-      useAccountant: false,
-      useEscribana: false,
-      useFacturacion: false,
-    });
-
-    const forward = calculateNet(
-      makeInput({
-        incomeUsd: reverse.requiredGrossUsd,
-        regime: 'sas-sin-caja',
-        useAccountant: false,
-        useEscribana: false,
-        useFacturacion: false,
-      }),
-    );
-
-    const netUsdDiff = Math.abs(forward.netUsd - targetNet);
-    expect(netUsdDiff).toBeLessThan(50);
-  });
-
-  it('should produce a forward net close to the target for SAS sin Caja with family', () => {
-    const targetNet = 3000;
-    const family: FamilySituation = { hasSpouse: true, childrenCount: 1, disabledChildrenCount: 0, graduationYear: 0 };
-    const reverse = reverseCalculate({
-      targetNetUsd: targetNet,
-      exchangeRate: EXCHANGE_RATE,
-      clientType: 'exterior',
-      regime: 'sas-sin-caja',
-      useAccountant: false,
-      useEscribana: false,
-      useFacturacion: false,
-      family,
-    });
-
-    const forward = calculateNet(
-      makeInput({
-        incomeUsd: reverse.requiredGrossUsd,
-        regime: 'sas-sin-caja',
-        useAccountant: false,
-        useEscribana: false,
-        useFacturacion: false,
-        family,
-      }),
-    );
-
-    const netUsdDiff = Math.abs(forward.netUsd - targetNet);
-    expect(netUsdDiff).toBeLessThan(50);
-  });
-});
-
-// ============================================
-// EFFECTIVE TAX RATE
-// ============================================
-
-describe('effectiveTaxRate', () => {
-  it('should return 0 for zero gross', () => {
-    const result = calculateNet(makeInput({ incomeUsd: 0 }));
-    expect(result.effectiveTaxRate).toBe(0);
-  });
-
-  it('should compute effective rate for unipersonal exterior client', () => {
-    const result = calculateNet(makeInput({ incomeUsd: 5000 }));
-    expect(result.effectiveTaxRate).toBeDefined();
-    expect(result.effectiveTaxRate!).toBeGreaterThan(0);
-    // Total taxes / gross * 100
-    const totalTaxes = result.bpsFonasa + result.irpf + result.vat + result.fondoSolidaridad;
-    const expected = Math.round((totalTaxes / result.incomeUyu) * 100 * 10) / 10;
-    expect(result.effectiveTaxRate).toBe(expected);
-  });
-
-  it('should compute same effective rate for local and exterior (VAT is pass-through)', () => {
-    const exteriorResult = calculateNet(makeInput({ incomeUsd: 5000, clientType: 'exterior' }));
-    const localResult = calculateNet(makeInput({ incomeUsd: 5000, clientType: 'local' }));
-    // VAT is pass-through (collected from client, remitted to DGI), not a tax borne by the contractor
-    expect(localResult.effectiveTaxRate!).toBe(exteriorResult.effectiveTaxRate!);
-  });
-
-  it('should compute effective rate for SAS con Caja', () => {
-    const result = calculateNet(
-      makeInput({
-        regime: 'sas-con-caja',
-        incomeUsd: 5000,
-      }),
-    );
-    expect(result.effectiveTaxRate).toBeDefined();
-    expect(result.effectiveTaxRate!).toBeGreaterThan(0);
-    const totalTaxes = result.cajaProfesional + result.irae + result.vat + result.fondoSolidaridad;
-    const expected = Math.round((totalTaxes / result.incomeUyu) * 100 * 10) / 10;
-    expect(result.effectiveTaxRate).toBe(expected);
-  });
-
-  it('should compute effective rate for SAS sin Caja', () => {
-    const result = calculateNet(
-      makeInput({
-        regime: 'sas-sin-caja',
-        incomeUsd: 5000,
-      }),
-    );
-    expect(result.effectiveTaxRate).toBeDefined();
-    expect(result.effectiveTaxRate!).toBeGreaterThan(0);
-  });
-
-  it('should have different effective rates across regimes', () => {
-    const unipersonal = calculateNet(makeInput({ incomeUsd: 5000 }));
-    const sasCaja = calculateNet(makeInput({ regime: 'sas-con-caja', incomeUsd: 5000 }));
-    const sasBps = calculateNet(makeInput({ regime: 'sas-sin-caja', incomeUsd: 5000 }));
-    const rates = new Set([unipersonal.effectiveTaxRate, sasCaja.effectiveTaxRate, sasBps.effectiveTaxRate]);
-    expect(rates.size).toBeGreaterThan(1);
-  });
-
-  it('should have effectiveRate on compareRegimes results', () => {
-    const results = compareRegimes(makeInput({ incomeUsd: 5000 }));
-    results.forEach((r) => {
-      expect(r.effectiveTaxRate).toBeDefined();
-      expect(r.effectiveTaxRate!).toBeGreaterThan(0);
-    });
-  });
-});
-
-// ============================================
-// EDGE CASES & VALIDATION
-// ============================================
-
-describe('edge cases', () => {
-  it('should throw for unknown regime', () => {
-    expect(() => calculateNet(makeInput({ regime: 'unknown' as TaxRegime }))).toThrow('Unknown regime');
-  });
-
-  it('should throw for negative income', () => {
-    expect(() => calculateNet(makeInput({ incomeUsd: -100 }))).toThrow('incomeUsd cannot be negative');
-  });
-
-  it('should throw for zero exchange rate', () => {
+  it('rejects negative income, non-positive rate and unknown regime', () => {
+    expect(() => at(-100)).toThrow('incomeUsd cannot be negative');
     expect(() => calculateNet(makeInput({ exchangeRate: 0 }))).toThrow('exchangeRate must be positive');
-  });
-
-  it('should throw for negative exchange rate', () => {
     expect(() => calculateNet(makeInput({ exchangeRate: -1 }))).toThrow('exchangeRate must be positive');
+    expect(() => calculateNet(makeInput({ regime: 'unknown' as TaxRegime }))).toThrow('Unknown regime');
+    expect(() => reverseCalculate(makeReverse({ regime: 'unknown' as TaxRegime }))).toThrow('Unknown regime');
   });
 
-  it('should throw for negative target net in reverse calculation', () => {
-    expect(() =>
-      reverseCalculate({
-        targetNetUsd: -100,
-        exchangeRate: EXCHANGE_RATE,
-        clientType: 'exterior',
-        regime: 'unipersonal',
-        useAccountant: false,
-        useEscribana: false,
-        useFacturacion: false,
-      }),
-    ).toThrow('targetNetUsd cannot be negative');
-  });
-
-  it('should handle very high income', () => {
-    const result = calculateNet(makeInput({ incomeUsd: 100000 }));
-    expect(result.netUyu).toBeGreaterThan(0);
-    expect(result.netUsd).toBeGreaterThan(0);
-  });
-
-  it('should handle exchange rate of 1', () => {
-    const result = calculateNet(makeInput({ exchangeRate: 1, incomeUsd: 5000 }));
-    expect(result.incomeUyu).toBe(5000);
-  });
-
-  it('should not produce negative net for very low income', () => {
-    const result = calculateNet(makeInput({ incomeUsd: 100 }));
-    expect(result.netUyu).toBeGreaterThanOrEqual(0);
-  });
-});
-
-// ============================================
-// PROGRESSIVE IRPF SPECIFIC TESTS
-// ============================================
-
-describe('progressive IRPF calculation (8 brackets)', () => {
-  it('should apply 0% for income below first bracket', () => {
-    // Taxable income <= 7 BPC -> 0% IRPF. Need very low gross (~$1000 USD).
-    const result = calculateNet(makeInput({ incomeUsd: 1000 }));
-    expect(result.irpf).toBe(0);
-  });
-
-  it('should progressively increase effective rate as income increases', () => {
-    const low = calculateNet(makeInput({ incomeUsd: 5000 }));
-    const mid = calculateNet(makeInput({ incomeUsd: 10000 }));
-    const high = calculateNet(makeInput({ incomeUsd: 20000 }));
-
-    const lowTaxable = low.incomeUyu - low.bpsFonasa;
-    const midTaxable = mid.incomeUyu - mid.bpsFonasa;
-    const highTaxable = high.incomeUyu - high.bpsFonasa;
-
-    const lowRate = lowTaxable > 0 ? low.irpf / lowTaxable : 0;
-    const midRate = midTaxable > 0 ? mid.irpf / midTaxable : 0;
-    const highRate = highTaxable > 0 ? high.irpf / highTaxable : 0;
-
-    expect(midRate).toBeGreaterThanOrEqual(lowRate);
-    expect(highRate).toBeGreaterThanOrEqual(midRate);
-  });
-
-  it('should correctly calculate IRPF below first bracket', () => {
-    // 100,000 UYU gross -> taxable ~82,850 (after BPS) -> ~12 BPC -> above 7 BPC -> IRPF > 0
-    // Use lower income to stay in 0% bracket
-    const gross = 50000;
-    const result = calculateNet(makeInput({ incomeUsd: gross / EXCHANGE_RATE }));
-    expect(result.irpf).toBe(0);
-  });
-
-  it('should apply IRPF just above first bracket threshold', () => {
-    // Need taxable income > 7 BPC (= 48,048) to trigger tax
-    // With high income, BPS is capped, so most income is taxable
-    const gross = 235225;
-    const result = calculateNet(makeInput({ incomeUsd: gross / EXCHANGE_RATE }));
-    const taxable = result.incomeUyu - result.bpsFonasa;
-    if (taxable > 7 * BPC) {
-      expect(result.irpf).toBeGreaterThan(0);
+  it('validates the reverse target', () => {
+    expect(() => reverseCalculate(makeReverse({ targetNetUsd: -100 }))).toThrow('targetNetUsd cannot be negative');
+    for (const value of nonFinite) {
+      expect(() => reverseCalculate(makeReverse({ targetNetUsd: value }))).toThrow('targetNetUsd');
+      expect(() => reverseCalculate(makeReverse({ exchangeRate: value }))).toThrow('exchangeRate');
     }
   });
 });
 
-// ============================================
-// ROUND-TRIP CONSISTENCY
-// ============================================
-
-describe('round-trip consistency', () => {
-  it('forward -> reverse -> forward should be consistent for unipersonal', () => {
-    const originalIncome = 5000;
-    const forward = calculateNet(makeInput({ incomeUsd: originalIncome }));
-
-    const reverse = reverseCalculate({
-      targetNetUsd: forward.netUsd,
-      exchangeRate: EXCHANGE_RATE,
-      clientType: 'exterior',
-      regime: 'unipersonal',
-      useAccountant: false,
-      useEscribana: false,
-      useFacturacion: false,
-    });
-
-    const forwardAgain = calculateNet(
-      makeInput({
-        incomeUsd: reverse.requiredGrossUsd,
-        useAccountant: false,
-        useEscribana: false,
-        useFacturacion: false,
-      }),
-    );
-
-    const netDiff = Math.abs(forwardAgain.netUsd - forward.netUsd);
-    expect(netDiff).toBeLessThan(50);
-  });
-
-  it('forward -> reverse -> forward should be consistent with family situation', () => {
-    const family: FamilySituation = {
-      hasSpouse: true,
-      childrenCount: 1,
-      disabledChildrenCount: 0,
-      graduationYear: 2018,
-    };
-    const forward = calculateNet(makeInput({ incomeUsd: 5000, family }));
-
-    const reverse = reverseCalculate({
-      targetNetUsd: forward.netUsd,
-      exchangeRate: EXCHANGE_RATE,
-      clientType: 'exterior',
-      regime: 'unipersonal',
-      useAccountant: false,
-      useEscribana: false,
-      useFacturacion: false,
-      family,
-    });
-
-    const forwardAgain = calculateNet(
-      makeInput({
-        incomeUsd: reverse.requiredGrossUsd,
-        family,
-      }),
-    );
-
-    const netDiff = Math.abs(forwardAgain.netUsd - forward.netUsd);
-    expect(netDiff).toBeLessThan(50);
-  });
-});
-
-// ============================================
-// CUSTOM BPC VALUES
-// ============================================
-
-describe('resolveBpc', () => {
-  it('should return DEFAULT_BPC_2026 when no argument provided', () => {
-    expect(resolveBpc()).toBe(DEFAULT_BPC_2026);
-  });
-
-  it('should return DEFAULT_BPC_2026 when undefined is passed', () => {
-    expect(resolveBpc(undefined)).toBe(DEFAULT_BPC_2026);
-  });
-
-  it('should return custom value when provided', () => {
-    expect(resolveBpc(7000)).toBe(7000);
-  });
-
-  it('BPC constant should equal DEFAULT_BPC_2026 for backward compatibility', () => {
-    expect(BPC_CONSTANT).toBe(DEFAULT_BPC_2026);
-  });
-});
-
-describe('custom BPC — backward compatibility', () => {
-  it('should produce same results without bpc parameter as before', () => {
-    const result = calculateNet(makeInput({ incomeUsd: 5000 }));
-    expect(result.netUsd).toBeGreaterThan(0);
-    // Same as original behavior
-    expect(result.incomeUyu).toBe(5000 * EXCHANGE_RATE);
-  });
-
-  it('should produce same results with explicit DEFAULT_BPC_2026', () => {
-    const withoutBpc = calculateNet(makeInput({ incomeUsd: 5000 }));
-    const withDefaultBpc = calculateNet(makeInput({ incomeUsd: 5000, bpc: DEFAULT_BPC_2026 }));
-    expect(withDefaultBpc).toEqual(withoutBpc);
-  });
-});
-
-describe('custom BPC — bracket boundaries shift', () => {
-  const higherBpc = 8000; // Higher than default 6864
-
-  it('should shift the 7 BPC IRPF threshold higher with larger BPC', () => {
-    // With default BPC: 7 BPC = 48,048 UYU
-    // With higher BPC: 7 BPC = 56,000 UYU
-    // Income at 50,000 UYU taxable should be above 7 BPC with default but below with higher
-    const defaultBracket = getIrpfBracket(50000);
-    const higherBracket = getIrpfBracket(50000, higherBpc);
-
-    // With default BPC: 50000/6864 = 7.28 BPC -> past first bracket
-    expect(defaultBracket.rate).toBeGreaterThan(0);
-    // With higher BPC: 50000/8000 = 6.25 BPC -> still in 0% bracket
-    expect(higherBracket.rate).toBe(0);
-  });
-
-  it('should produce lower taxes with higher BPC for same income', () => {
-    const defaultResult = calculateNet(makeInput({ incomeUsd: 5000 }));
-    const higherBpcResult = calculateNet(makeInput({ incomeUsd: 5000, bpc: higherBpc }));
-
-    // Higher BPC means higher thresholds -> lower or equal taxes
-    expect(higherBpcResult.irpf).toBeLessThanOrEqual(defaultResult.irpf);
-    expect(higherBpcResult.bpsFonasa).toBeGreaterThanOrEqual(defaultResult.bpsFonasa);
-  });
-
-  it('should shift FONASA 2.5 BPC threshold higher with larger BPC', () => {
-    // With default BPC: 2.5 BPC base = 17,160 UYU -> gross ~24,514
-    // With higher BPC: 2.5 BPC base = 20,000 UYU -> gross ~28,571
-    // Gross at 25,000 UYU: base = 17,500
-    // Default: 17,500 > 17,160 -> higher rate (9.5%)
-    // Higher BPC: 17,500 < 20,000 -> lower rate (8%)
-    const defaultRate = calculateFonasaRate(25000, {
-      hasSpouse: false,
-      childrenCount: 0,
-      disabledChildrenCount: 0,
-      graduationYear: 0,
-    });
-    const higherRate = calculateFonasaRate(
-      25000,
-      { hasSpouse: false, childrenCount: 0, disabledChildrenCount: 0, graduationYear: 0 },
-      higherBpc,
-    );
-
-    expect(defaultRate).toBe(0.095);
-    expect(higherRate).toBe(0.08);
-  });
-
-  it('should shift Fondo de Solidaridad 8 BPC threshold with larger BPC', () => {
-    // With default BPC: 8 BPC = 54,912 UYU
-    // With higher BPC: 8 BPC = 64,000 UYU
-    // Income at 60,000 UYU: above 8 BPC with default, below with higher
-    const defaultFondo = calculateFondoSolidaridad(60000, 2018);
-    const higherFondo = calculateFondoSolidaridad(60000, 2018, higherBpc);
-
-    expect(defaultFondo).toBeGreaterThan(0);
-    expect(higherFondo).toBe(0);
-  });
-});
-
-describe('custom BPC — edge cases', () => {
-  it('should handle BPC=0 gracefully', () => {
-    // BPC=0 falls back to DEFAULT_BPC_2026 via resolveBpc guard, should work fine
-    const result = calculateNet(makeInput({ incomeUsd: 5000, bpc: 0 }));
-    // Falls back to default, thresholds behave normally
-    expect(result).toBeDefined();
-  });
-
-  it('should handle very high BPC', () => {
-    const veryHighBpc = 100000;
-    const result = calculateNet(makeInput({ incomeUsd: 5000, bpc: veryHighBpc }));
-    // With very high BPC, income is tiny fraction of a BPC -> 0% IRPF, 8% FONASA
-    expect(result.irpf).toBe(0);
-    expect(result.netUsd).toBeGreaterThan(0);
-  });
-
-  it('should work with reverse calculation and custom BPC', () => {
-    const result = reverseCalculate({
-      targetNetUsd: 3000,
-      exchangeRate: EXCHANGE_RATE,
-      clientType: 'exterior',
-      regime: 'unipersonal',
-      useAccountant: false,
-      useEscribana: false,
-      useFacturacion: false,
-      bpc: 8000,
-    });
-
-    expect(result.requiredGrossUsd).toBeGreaterThan(3000);
-  });
-
-  it('should work with SAS regimes and custom BPC', () => {
-    const result = calculateNet(
-      makeInput({
-        incomeUsd: 5000,
-        regime: 'sas-sin-caja',
-        bpc: 7500,
-      }),
-    );
-
-    expect(result.netUsd).toBeGreaterThan(0);
-    expect(result.bpsFonasa).toBeGreaterThan(0);
-  });
-
-  it('should work with compareRegimes and custom BPC', () => {
-    const results = compareRegimes(
-      makeInput({
-        incomeUsd: 5000,
-        clientType: 'exterior',
+describe('S10 reverse calculation', () => {
+  const scenarios: [string, Partial<TaxCalculationInput>][] = [
+    ['unipersonal', {}],
+    [
+      'unipersonal with family, Fondo and services',
+      {
+        family: family({ hasSpouse: true, childrenCount: 2, graduationYear: 2015, careerDuration: 'udelar5plus' }),
         useAccountant: true,
-        bpc: 7000,
-      }),
-    );
+        useFacturacion: true,
+        useEscribana: true,
+      },
+    ],
+    ['unipersonal with other coverage', { hasOtherFonasaCoverage: true, bpsCategoryBfc: 20 }],
+    ['SAS con Caja', { regime: 'sas-con-caja', cajaCategory: 4, year: 2027, useAccountant: true }],
+    ['SAS con Caja exempt', { regime: 'sas-con-caja', iraeExemption: 'full' }],
+    ['SAS sin Caja', { regime: 'sas-sin-caja', family: family({ hasSpouse: true }), useEscribana: true }],
+  ];
 
-    expect(results).toHaveLength(3);
-    results.forEach((r) => {
-      expect(r.netUsd).toBeGreaterThan(0);
-    });
+  it.each(scenarios)('round trips: %s', (_name, overrides) => {
+    for (const targetNetUsd of [500, 1234.56, 2500, 3000, 6000, 20000]) {
+      const reverse = reverseCalculate(makeReverse({ ...overrides, targetNetUsd }));
+      const { requiredGrossUsd, requiredGrossUyu, estimatedTaxes, ...breakdown } = reverse;
+      const forward = calculateNet(makeInput({ ...overrides, incomeUsd: requiredGrossUsd }));
+
+      expect(breakdown).toEqual(forward);
+      expect(requiredGrossUyu).toBe(forward.incomeUyu);
+      expect(Math.abs(forward.netUyu - targetNetUsd * 40)).toBeLessThanOrEqual(1);
+      expect(estimatedTaxes).toBe(
+        forward.bpsFonasa +
+          forward.cajaProfesional +
+          forward.irpf +
+          forward.irae +
+          forward.dividendTax +
+          forward.fondoSolidaridad,
+      );
+    }
+  });
+
+  it.each([
+    ['fourPlus at 8 and 15 BPC', { family: family({ graduationYear: 2018 }) }],
+    [
+      'udelar with spouse and other coverage at 2.5, 6, 8 and 15 BPC',
+      {
+        hasOtherFonasaCoverage: true,
+        family: family({ hasSpouse: true, childrenCount: 1, graduationYear: 2010, careerDuration: 'udelar5plus' }),
+      },
+    ],
+  ] as [string, Partial<TaxCalculationInput>][])('finds the smallest gross near thresholds: %s', (_name, overrides) => {
+    const nets: number[] = [];
+    for (let gross = 0; gross <= 130000; gross++) nets.push(at(gross, overrides).netUyu);
+
+    const targets: number[] = [];
+    for (const threshold of [24515, 41185, 54913, 102961]) {
+      // just around the net reached right before and right after each drop
+      for (const net of [nets[threshold - 1], nets[threshold]]) {
+        targets.push(net - 50, net, net + 50);
+      }
+    }
+
+    for (const target of targets.filter((t) => t > 0)) {
+      const reverse = reverseCalculate(makeReverse({ ...overrides, targetNetUsd: target, exchangeRate: 1 }));
+      const smallest = nets.findIndex((net) => net >= target);
+      expect(Math.abs(reverse.requiredGrossUyu - smallest)).toBeLessThanOrEqual(2);
+      expect(Math.abs(reverse.netUyu - target)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('returns the golden gross for the golden net', () => {
+    const r = reverseCalculate(makeReverse({ targetNetUsd: 106556 / 40 }));
+    expect(Math.abs(r.requiredGrossUyu - 120000)).toBeLessThanOrEqual(1);
+  });
+
+  it('returns zero gross for a zero target without costs', () => {
+    for (const regime of REGIMES) {
+      expect(reverseCalculate(makeReverse({ regime, targetNetUsd: 0 }))).toMatchObject({
+        requiredGrossUyu: 0,
+        requiredGrossUsd: 0,
+        estimatedTaxes: 0,
+        netUyu: 0,
+      });
+    }
+  });
+
+  it.each(REGIMES)('covers the costs for a zero target in %s', (regime) => {
+    const overrides = { regime, useAccountant: true };
+    const r = reverseCalculate(makeReverse({ ...overrides, targetNetUsd: 0 }));
+    expect(r.requiredGrossUyu).toBeGreaterThan(5000);
+    expect(r.netUyu).toBeLessThanOrEqual(1);
+    expect(Math.abs(r.requiredGrossUyu - r.estimatedTaxes - r.accountantCost)).toBeLessThanOrEqual(1);
+  });
+
+  it('terminates for large targets and rejects unreachable ones', () => {
+    const r = reverseCalculate(makeReverse({ targetNetUsd: 1e9 }));
+    expect(Math.abs(r.netUyu - 4e10)).toBeLessThanOrEqual(1);
+    expect(() => reverseCalculate(makeReverse({ targetNetUsd: 1e300 }))).toThrow('targetNetUsd is too large');
+  });
+});
+
+describe('custom BPC', () => {
+  const bpc = 8000;
+
+  it('falls back to the default', () => {
+    expect(resolveBpc()).toBe(DEFAULT_BPC_2026);
+    expect(resolveBpc(0)).toBe(DEFAULT_BPC_2026);
+    expect(resolveBpc(7000)).toBe(7000);
+    expect(at(200000, { bpc: DEFAULT_BPC_2026 })).toEqual(at(200000));
+  });
+
+  it('shifts the IRPF scale and the 15 BPC deduction rate', () => {
+    expect(getIrpfBracket(50000).rate).toBe(0.1);
+    expect(getIrpfBracket(50000, bpc).rate).toBe(0);
+    // 110000 is above 15 x 6864 and below 15 x 8000
+    expect(at(110000, { bpc })).toMatchObject({ irpf: 950 });
+  });
+
+  it('shifts the FONASA 2.5 BPC threshold', () => {
+    expect(calculateFonasaRate(25000, family())).toBe(0.045);
+    expect(calculateFonasaRate(25000, family(), bpc)).toBe(0.03);
+  });
+
+  it('shifts the Fondo thresholds and amounts', () => {
+    const fam = { graduationYear: 2018 };
+    expect(calculateFondoSolidaridad(60000, fam, 2026)).toBe(572);
+    expect(calculateFondoSolidaridad(60000, fam, 2026, bpc)).toBe(0);
+    expect(calculateFondoSolidaridad(200000, fam, 2026, bpc)).toBe(667);
+  });
+
+  it('shifts child deductions', () => {
+    const fam = family({ childrenCount: 1 });
+    expect(at(200000, { bpc, family: fam }).familyDetail?.childDeduction).toBe(13333);
   });
 });
