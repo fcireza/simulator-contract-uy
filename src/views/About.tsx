@@ -113,7 +113,7 @@ const features = [
       </svg>
     ),
     title: 'Fondo de Solidaridad',
-    description: `Según la carrera y los años desde el egreso, desde el año ${SOLIDARITY_FUND.firstYear} y con más de ${SOLIDARITY_FUND.minIncomeBpc} BPC.`,
+    description: `Según la carrera y los años desde el egreso, desde el año ${SOLIDARITY_FUND.firstYear} y con más de ${SOLIDARITY_FUND.minIncomeBpc} BPC (${SOLIDARITY_FUND.additionalMinIncomeBpc} para el adicional de UdelaR).`,
   },
 ];
 

@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/fcireza/simulator-contract-uy/releases/latest"><img src="https://img.shields.io/github/v/release/fcireza/simulator-contract-uy?style=flat-square&color=F2BE3B&label=release" alt="Última versión"></a>
-  <a href="https://github.com/fcireza/simulator-contract-uy/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/fcireza/simulator-contract-uy/ci.yml?branch=main&style=flat-square&label=CI" alt="Estado de CI"></a>
+  <a href="https://github.com/fcireza/simulator-contract-uy/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/fcireza/simulator-contract-uy/release.yml?branch=main&style=flat-square&label=CI" alt="Estado de CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/fcireza/simulator-contract-uy?style=flat-square" alt="Licencia MIT"></a>
 </p>
 

@@ -23,7 +23,7 @@ Después de una simulación normal, **Comparar** muestra los tres regímenes con
 |---|---|
 | Categoría de BPS | Define tu aporte jubilatorio. No depende de lo que facturás |
 | Categoría de Caja Profesional | Define el aporte en SAS con Caja |
-| Cobertura FONASA por otra actividad | En Unipersonal quita el aporte mínimo |
+| Cobertura FONASA por otra actividad | En Unipersonal quita el aporte mínimo; en SAS sin Caja quita el FONASA |
 | Cónyuge e hijos | Cambian la tasa de FONASA; los hijos suman deducciones de IRPF |
 | Año de egreso y duración de la carrera | Definen el Fondo de Solidaridad |
 | Contador y facturación | Se restan del neto; en SAS también bajan el IRAE |
@@ -44,7 +44,7 @@ Valores de 2026: BPC $6.864, BFC $1.847,96 y CPE $6.858.
   | Más de 2,5 BPC | 4,5% | 6% | 6,5% | 8% |
 
 - **IRPF:** la escala se aplica al 70% de lo facturado. Al resultado se le resta el 8% de tus deducciones, o el 14% si facturás hasta 15 BPC ($102.960) al mes.
-- **Fondo de Solidaridad:** para egresados que facturan más de 8 BPC, desde el quinto año. Depende de la duración de la carrera y de los años desde el egreso.
+- **Fondo de Solidaridad:** para egresados que facturan más de 8 BPC, desde el quinto año. Depende de la duración de la carrera y de los años desde el egreso. Las carreras de UdelaR de 5 años o más pagan además un adicional, desde 6 BPC.
 
 ### SAS
 
@@ -68,7 +68,7 @@ Facturás US$ 3.000 al exterior con el dólar a $40, en Unipersonal, categoría 
 ## Qué confirmar con un contador
 
 - La categoría de BPS que te corresponde: BPS toma el mayor valor entre la categoría y "la remuneración percibida".
-- El FONASA del administrador de una SAS, que acá se estima con los montos de una unipersonal.
+- El FONASA del administrador de una SAS, que acá se estima con la tabla de BPS para Industria y Comercio.
 - Los sueldos fictos de Caja, que son de enero de 2025.
 - Si cumplís los requisitos para exonerar IRAE.
 

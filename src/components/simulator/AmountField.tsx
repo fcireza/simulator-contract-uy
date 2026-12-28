@@ -1,6 +1,6 @@
 import TextField from '../ui/TextField';
 import { convertCurrency } from '../../utils/convertCurrency';
-import { parseNumber } from '../../utils/parseNumber';
+import { parseNumber, parseRate } from '../../utils/parseNumber';
 import type { Amount, Currency } from '../../hooks/useSimulationForm';
 
 interface AmountFieldProps {
@@ -23,7 +23,7 @@ export default function AmountField({
   placeholders,
   error,
 }: AmountFieldProps) {
-  const rateValue = parseNumber(rate) ?? 0;
+  const rateValue = parseRate(rate) ?? 0;
   const typed = parseNumber(amount.text);
   const converted =
     amount.currency !== currency && typed !== null

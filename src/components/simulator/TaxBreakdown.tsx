@@ -69,7 +69,7 @@ export default function TaxBreakdown({ data, grossIncome, exchangeRate, darkMode
 
       <div className={`${rowClass} font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
         <span>Tipo de Cambio Aplicado</span>
-        <span>${exchangeRate.toLocaleString('es-UY', { maximumFractionDigits: 2 })} UYU/USD</span>
+        <span>${exchangeRate.toLocaleString('es-UY')} UYU/USD</span>
       </div>
 
       <div className={rowClass}>

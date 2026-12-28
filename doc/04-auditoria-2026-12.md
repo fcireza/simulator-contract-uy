@@ -188,7 +188,7 @@ Topics sugeridos: `uruguay`, `contractor`, `freelance`, `irpf`, `bps`, `tax-calc
 | ID | Prioridad | Hallazgo | Estado en `feat/general` |
 |---|---|---|---|
 | C1 | P1 | Releases y tags a mano: el commit `742c7c5` salió a producción sin versión | Cada merge a `main` publica tag y release |
-| C2 | P1 | El sitio se publica aunque CI falle: Vercel despliega `main` por su cuenta y la rama no exige chequeos | Regla lista en `.github/rulesets/protect-main.json`; se activa al subir la rama |
+| C2 | P1 | El sitio se publica aunque CI falle: Vercel despliega `main` por su cuenta y la rama no exige chequeos | Regla lista en `.github/rulesets/protect-main.json`. El archivo no se aplica solo: hay que cargarlo en GitHub |
 | C3 | P1 | CI no corre lint, formato ni auditoría de dependencias | Agregados |
 | C4 | P2 | El token de CI usa los permisos por defecto del repo | Sin permisos por defecto; solo `release` puede escribir |
 | C5 | P2 | Acciones por etiqueta móvil (`@v4`), que puede cambiar de contenido | Fijadas por SHA |

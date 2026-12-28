@@ -2,15 +2,14 @@ name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  # release.yml runs these same checks on main.
+  workflow_call:
 
 permissions: {}
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # A newer push replaces the checks of a pull request, but never interrupts a release on main.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -48,29 +47,3 @@ jobs:
         run: pipx run zizmor==1.33.1 --offline .github/workflows
       - name: Version script tests
         run: scripts/release/test-next-version.sh
-
-  # Every merge to main that passes the checks gets a tag and a published release.
-  release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, workflows]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Tag and publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          version="$(scripts/release/next-version.sh)"
-          if [ -z "$version" ]; then
-            echo "This commit is already released." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" --generate-notes --latest
-          echo "Released v$version" >> "$GITHUB_STEP_SUMMARY"

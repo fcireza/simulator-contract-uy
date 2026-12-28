@@ -30,7 +30,7 @@ Crear una herramienta web que permita a los **contractors IT en Uruguay** simula
   - Facturación ($3.000 UYU)
 - En Unipersonal: se restan después de impuestos
 - En SAS: son gastos deducibles que reducen la base del IRAE
-- Permitir cambiar la moneda (USD/UYU) de cada servicio
+- Costos editables en pesos
 
 ### 4. Guía Informativa Completa
 - Valores oficiales 2026 de BPS, DGI y Fondo de Solidaridad
@@ -61,8 +61,8 @@ Crear una herramienta web que permita a los **contractors IT en Uruguay** simula
 - ✅ Simulación Inversa (Neto → Bruto)
 - ✅ 3 Regímenes: Unipersonal, SAS con Caja, SAS sin Caja
 - ✅ Comparador visual con identificación de mejor opción
-- ✅ Servicios editables con selector de moneda
-- ✅ Guía con 9 secciones e iconos
+- ✅ Servicios con costo editable
+- ✅ Guía con secciones expandibles e iconos
 - ✅ Página About atractiva
 - ✅ Footer con navegación
 - ✅ Modo oscuro por defecto

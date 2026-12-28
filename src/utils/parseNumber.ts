@@ -12,3 +12,9 @@ export function parseNumber(text: string): number | null {
   const parsed = Number(normalized);
   return Number.isFinite(parsed) ? parsed : null;
 }
+
+/** Reads an exchange rate: its only separator is always the decimal one, so "39,125" is 39.125. */
+export function parseRate(text: string): number | null {
+  const value = text.trim();
+  return /^\d+([.,]\d+)?$/.test(value) ? Number(value.replace(',', '.')) : null;
+}

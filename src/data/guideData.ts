@@ -162,7 +162,7 @@ export const quickGuide = [
     explanation: 'Aporte de egresados, Ley 16.524',
     title: '(Unipersonal)',
     lines: [
-      `Desde el año ${SOLIDARITY_FUND.firstYear} de egreso, si el bruto supera ${SOLIDARITY_FUND.minIncomeBpc} BPC`,
+      `Desde el año ${SOLIDARITY_FUND.firstYear} de egreso, si el bruto supera ${SOLIDARITY_FUND.minIncomeBpc} BPC (el adicional de UdelaR, desde ${SOLIDARITY_FUND.additionalMinIncomeBpc} BPC)`,
       'El monto depende de la duración de la carrera y de los años desde el egreso',
     ],
   },

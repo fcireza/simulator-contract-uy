@@ -47,3 +47,6 @@ Delivery: work-unit commits on the branch. No push, no PR, no GitHub settings ch
 - L5 Decision by the agent: unlike Ceibo, docs or chore merges also release (a patch), because the user asked for a release on every merge. Release notes stay GitHub-generated, as in v0.0.1 to v0.1.1.
 - L6 User, 2026-12-28: "Si, debe exigir el CI. Ademas audita la arquitectura y UX/UI, si ves necesario crea un design con los cambios".
 - L7 Design: `design/simulador-ux/` with 01-resultado-en-vivo (recommended), 02-comparar-primero and 03-recibo. Not implemented; the user chooses.
+- L8 User, 2026-12-28: run `gentle-ai sync` and then the RDD; no redesign for now.
+- L9 Independent branch audit: engine confirmed by hand on 20+ cases and 162 reverse targets. Fixed: a three-decimal exchange rate read as thousands, a possible missing release with three quick merges (release.yml with `queue: max`), stale docs. Known limits: the prerendered page is dark until JavaScript loads; editing a converted amount can read "25,325" as thousands (S12 rule).
+- L10 The native review refused the whole branch (lens_context_budget_exceeded), so it runs on a chain of slices with the final content.

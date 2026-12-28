@@ -360,3 +360,20 @@ describe('shared state', () => {
     expect(screen.getByRole('button', { name: 'Modo oscuro' }).getAttribute('aria-pressed')).toBe('false');
   });
 });
+
+describe.each(MODES)('exchange rate decimals (%s mode)', (mode) => {
+  it.each(['39,125', '39.125'])('reads the rate "%s" as a decimal, never as thousands', async (typed) => {
+    const { user } = await renderApp(mode);
+    await rate(user, typed);
+    await calculate(user);
+    await showBreakdown(user);
+    expect(text()).toContain('$39,125 UYU/USD');
+  });
+
+  it('rejects a rate with thousands', async () => {
+    const { user } = await renderApp(mode);
+    await rate(user, '1.234,56');
+    await calculate(user);
+    expect(screen.getByText('Ingresá un tipo de cambio mayor que cero')).toBeTruthy();
+  });
+});

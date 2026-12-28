@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import usePersistedState, { clearAllPersisted } from './usePersistedState';
 import { useExchangeRate } from './useExchangeRate';
-import { parseNumber } from '../utils/parseNumber';
+import { parseNumber, parseRate } from '../utils/parseNumber';
 import {
   BFC_CATEGORIES,
   CAJA_NOTIONAL_SALARIES,
@@ -171,13 +171,13 @@ export function buildRequest(form: SimulationForm, mode: Mode, currentYear: numb
   const regime = form.regime.value;
   const isSas = regime !== 'unipersonal';
 
-  const positive = (name: FieldName, text: string, message: string) => {
-    const value = parseNumber(text);
+  const positive = (name: FieldName, text: string, message: string, parse = parseNumber) => {
+    const value = parse(text);
     if (value === null || value <= 0 || value > MAX_AMOUNT) errors[name] = message;
     return value ?? 0;
   };
 
-  const exchangeRate = positive('rate', form.rate.value, 'Ingresá un tipo de cambio mayor que cero');
+  const exchangeRate = positive('rate', form.rate.value, 'Ingresá un tipo de cambio mayor que cero', parseRate);
   const amount = mode === 'normal' ? form.income.value : form.target.value;
   const typed = positive('amount', amount.text, 'Ingresá un monto mayor que cero');
   const bpc = form.bpc.value.trim() ? positive('bpc', form.bpc.value, 'Ingresá una BPC mayor que cero') : undefined;
