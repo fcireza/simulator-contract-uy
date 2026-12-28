@@ -36,7 +36,7 @@ Delivery: work-unit commits on the branch. No push, no PR, no GitHub settings ch
 - [x] T7 README, logo variants, previews. S17. Inline. Commit: the docs commit
 - [x] T8 Architecture audit and direct fixes. S18. Inline. Commit: 67d8850
 - [x] T9 UX/UI audit, direct fixes and design proposals. S18. Inline. Commit: 67d8850
-- [ ] T5 Full checks, browser check, RDD review and branch audit. Inline and verifier.
+- [x] T5 Full checks, browser check, RDD review and branch audit. Inline and verifier.
 
 ## Log
 
@@ -51,3 +51,5 @@ Delivery: work-unit commits on the branch. No push, no PR, no GitHub settings ch
 - L9 Independent branch audit: engine confirmed by hand on 20+ cases and 162 reverse targets. Fixed: a three-decimal exchange rate read as thousands, a possible missing release with three quick merges (release.yml with `queue: max`), stale docs. Known limits: the prerendered page is dark until JavaScript loads; editing a converted amount can read "25,325" as thousands (S12 rule).
 - L10 The native review refused the whole branch (lens_context_budget_exceeded), so it runs on a chain of slices with the final content.
 - L11 Native review, first chain: engine, CI, form state and form fields approved. Routing and results asked for corrections that came from the split (`vercel.json`, the dialog navigation and the removed "partial" exemption were in other slices), plus one valid: Cloudflare tunnel access to the dev server, restored. Fixed from its advisories: a late exchange rate no longer drops the result, a section no longer closes while its field is corrected, pesos are never labelled as dollars.
+- L12 Closure: 376 tests, lint, format, types and build pass on Node 24 and 26; 0 npm advisories; 0 axe-core violations in Chrome. Native review approved engine, CI, form state, form fields, routing, results and the last fixes (ba57dd0..1d6e377). The guide texts were assessed as not due. The first routing and results slices stayed in `correction_required` in throwaway worktrees and were replaced by regrouped slices.
+- L13 Open: accountant questions of F2, 2027 values, A1, A2 (button) and U4 to U8, which depend on choosing a design. The ruleset, description and topics are applied on GitHub after the push.
