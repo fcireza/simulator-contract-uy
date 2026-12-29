@@ -42,3 +42,16 @@ Only `transition-colors` and `transition-opacity`, with Tailwind defaults.
 
 - Dark mode is the default; the user can switch and the choice is stored.
 - Numbers use the es-UY format: `US$ 2.665`, `$ 110.369`, `88,8%`.
+
+## Dark palettes (Tinta with sky blue is in `src/index.css` since 2026-12-29; the others were alternatives)
+
+The user asked for alternatives to blue on blue. Tried in `design/simulador-ux/04` to `06`; surfaces are neutral like Ceibo, and the logo's sun carries the accent.
+
+| Palette | Background | Surface | Raised | Text | Muted |
+|---|---|---|---|---|---|
+| Tinta (from Ceibo Shot) | `#14161d` | `#1c1e27` | `#292c39` | `#f4f2f3` | `#b7b5bf` |
+| Ciruela (Ceibo ink) | `#1a1218` | `#271c25` | `#372833` | `#f9f1f5` | `#cdbbc5` |
+| Monte | `#0f1a17` | `#182723` | `#243732` | `#f0f7f3` | `#b0c6bd` |
+| Brasa | `#1b1613` | `#29211c` | `#392e27` | `#faf3ec` | `#d0c1b3` |
+
+Data colors on dark: yours `#F2BE3B`, pension `#8EC3EA`, health `#FF9473`, income tax `#B9A5F7`, dividends `#F39BC6`, accountant `#85D6AE`. Headings use Ceibo's rounded stack: `ui-rounded, "SF Pro Rounded", Nunito, "Segoe UI", system-ui`.

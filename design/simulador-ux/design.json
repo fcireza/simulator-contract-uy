@@ -1,7 +1,7 @@
 {
   "title": "Simulador: neto a la vista",
   "brief": "Rediseño de la pantalla principal para que un contractor IT en Uruguay vea su neto al instante y compare regímenes, en escritorio y celular",
-  "feature": "odd/tasks/audit-corrections.md",
+  "feature": "odd/tasks/redesign-08.md",
   "artboards": [
     {
       "file": "01-resultado-en-vivo.html",
@@ -23,6 +23,41 @@
       "tradeoff": "El más claro para entender adónde va cada peso y con más identidad; comparar regímenes queda en segundo plano",
       "width": 1280,
       "height": 900
+    },
+    {
+      "file": "04-frase.html",
+      "title": "Contalo en una frase",
+      "tradeoff": "Se usa como si hablaras, sin formulario; con muchas opciones la frase se alarga",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "file": "05-cien-monedas.html",
+      "title": "De cada 100 pesos",
+      "tradeoff": "Entendés adónde va tu plata de un vistazo; comparar regímenes pide tocar cada uno",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "file": "06-paso-a-paso.html",
+      "title": "Paso a paso",
+      "tradeoff": "El más fácil para quien no sabe de regímenes; pide tres pasos antes de ver el número",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "file": "07-demo.html",
+      "title": "Demo completa",
+      "tradeoff": "La frase, las cien monedas y la comparación en una sola pantalla, con todas las opciones de la app",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "file": "08-frase-y-recibo.html",
+      "title": "Frase y recibo",
+      "tradeoff": "El recibo muestra la cuenta completa de arriba abajo y tiene más identidad; el neto queda más abajo que en la frase sola",
+      "width": 1280,
+      "height": 1500
     }
   ]
 }
