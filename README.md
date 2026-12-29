@@ -1,9 +1,11 @@
 <p align="center"><img src="brand/png/banner.png" alt="Contract Simulator, simulador de ingresos para contractors IT en Uruguay" width="760"></p>
 
+<h1 align="center">Simulador de ingresos para contractors IT en Uruguay</h1>
+
 **¿Cuánto te queda por mes como contractor IT en Uruguay?** Poné lo que facturás y mirá tu neto después de IRPF, BPS, FONASA e IRAE. Compará **Unipersonal**, **SAS con Caja Profesional** y **SAS sin Caja**. Gratis, sin registro, y tus datos quedan solo en tu navegador.
 
 <p align="center">
-  <a href="https://simulator-contract-uy.vercel.app"><b>Abrir el simulador</b></a> · <a href="https://simulator-contract-uy.vercel.app/guia">Leer la guía</a>
+  <a href="https://simulator-contract-uy.vercel.app"><b>Abrir el simulador</b></a> · <a href="https://simulator-contract-uy.vercel.app/guia">Leer la guía</a> · <a href="https://github.com/fcireza/simulator-contract-uy/issues/new?template=error.md">Avisar de un error</a>
 </p>
 
 <p align="center">
@@ -56,6 +58,14 @@ npm run dev        # http://localhost:5173
 
 Hecho con React 19, TypeScript, Vite, Tailwind CSS 4 y Vitest.
 
+### Botón de donación
+
+El link sale de la variable de entorno `VITE_DONATION_URL`, que Vite lee al compilar. Sin ella, el botón no aparece. Para verlo en local:
+
+```bash
+VITE_DONATION_URL=https://link.mercadopago.com.uy/donafcdev npm run dev
+```
+
 ### Actualizar los valores del año
 
 BPC, BFC, CPE, tasas y categorías están en [`src/data/taxParameters.ts`](src/data/taxParameters.ts). Cambialos ahí junto con `TAX_YEAR` y ajustá los valores esperados de los tests.
@@ -78,8 +88,12 @@ Vercel publica el sitio por su cuenta con cada merge.
 2. Usá [Conventional Commits](https://www.conventionalcommits.org/).
 3. Antes del pull request, corré `npm run lint`, `npm run test:run` y `npm run build`.
 
-Si encontrás un error de cálculo, abrí un [issue](https://github.com/fcireza/simulator-contract-uy/issues) con los datos que usaste y, si podés, la fuente oficial.
+Si encontrás un error de cálculo, [avisá con esta plantilla](https://github.com/fcireza/simulator-contract-uy/issues/new?template=error.md). Es pública: usá montos de ejemplo y, si podés, sumá la fuente oficial.
+
+## Apoyar el proyecto
+
+Si te sirvió, podés [invitarme un café](https://link.mercadopago.com.uy/donafcdev) o darle una estrella al repo.
 
 ## Licencia
 
-[MIT](LICENSE)
+[MIT](LICENSE). Desarrollado por [@fcireza](https://fcireza.vercel.app) · [GitHub](https://github.com/fcireza) · [LinkedIn](https://linkedin.com/in/federico-cireza/)

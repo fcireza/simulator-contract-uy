@@ -2,6 +2,28 @@
   "name": "simulator-contract-uy",
   "private": true,
   "version": "1.0.0",
+  "description": "Simulador de ingreso neto para contractors IT en Uruguay: Unipersonal vs SAS, con IRPF, BPS, FONASA e IRAE",
+  "keywords": [
+    "uruguay",
+    "contractor",
+    "freelance",
+    "impuestos",
+    "irpf",
+    "bps",
+    "fonasa",
+    "irae",
+    "unipersonal",
+    "sas",
+    "calculadora"
+  ],
+  "homepage": "https://simulator-contract-uy.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fcireza/simulator-contract-uy.git"
+  },
+  "bugs": "https://github.com/fcireza/simulator-contract-uy/issues",
+  "license": "MIT",
+  "author": "Federico Cireza (https://fcireza.vercel.app)",
   "type": "module",
   "engines": {
     "node": "24.x"
