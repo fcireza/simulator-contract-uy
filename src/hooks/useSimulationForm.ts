@@ -2,6 +2,7 @@ import { useState } from 'react';
 import usePersistedState, { clearAllPersisted } from './usePersistedState';
 import { useExchangeRate } from './useExchangeRate';
 import { parseNumber, parseRate } from '../utils/parseNumber';
+import { formatRate } from '../utils/format';
 import {
   BFC_CATEGORIES,
   CAJA_NOTIONAL_SALARIES,
@@ -20,8 +21,8 @@ export type Mode = 'normal' | 'reverse';
 export type Currency = 'USD' | 'UYU';
 
 export const DEFAULT_EXCHANGE_RATE = 39.5;
-export const FIRST_GRADUATION_YEAR = 1950;
-const MAX_CHILDREN = 20;
+const FIRST_GRADUATION_YEAR = 1950;
+export const MAX_CHILDREN = 20;
 const MAX_AMOUNT = 1e12;
 
 /** An amount as typed, with the currency it was typed in */
@@ -101,8 +102,8 @@ export function useSimulationForm() {
 
   const fields = {
     currency: useField<Currency>('simulator-currency', 'USD', readCurrency),
-    income: useAmountField('simulator-incomeUsd', 'simulator-incomeCurrency', '3000'),
-    target: useAmountField('simulator-targetNetUsd', 'simulator-targetCurrency', '2000'),
+    income: useAmountField('simulator-incomeUsd', 'simulator-incomeCurrency', '3.000'),
+    target: useAmountField('simulator-targetNetUsd', 'simulator-targetCurrency', '2.000'),
     regime: useField<TaxRegime>(
       'simulator-regime',
       'unipersonal',
@@ -122,16 +123,19 @@ export function useSimulationForm() {
     useAccountant: useField('simulator-useAccountant', false, readFlag),
     useEscribana: useField('simulator-useEscribana', false, readFlag),
     useFacturacion: useField('simulator-useFacturacion', false, readFlag),
-    accountantCost: useField('simulator-accountantCost', '5000', readText),
-    escribanaCost: useField('simulator-escribanaCost', '8000', readText),
-    facturacionCost: useField('simulator-facturacionCost', '3000', readText),
+    accountantCost: useField('simulator-accountantCost', '5.000', readText),
+    escribanaCost: useField('simulator-escribanaCost', '8.000', readText),
+    facturacionCost: useField('simulator-facturacionCost', '3.000', readText),
   };
 
   return {
     ...fields,
     rate: {
-      value: editedRate ?? String(fetched.rate),
+      value: editedRate ?? formatRate(fetched.rate),
       set: setEditedRate,
+      /** The fetched rate, or the default one when it could not be fetched */
+      today: formatRate(fetched.rate),
+      restore: () => setEditedRate(null),
       edited: editedRate !== null,
       loading: fetched.loading,
       error: fetched.error,

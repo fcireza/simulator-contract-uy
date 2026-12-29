@@ -108,66 +108,6 @@ const sasFonasaText = `${pesos(SAS_FONASA_AMOUNTS.base)} sin cónyuge ni hijos, 
 export const IRAE_EXEMPTION_CONDITION =
   'Solo para servicios de desarrollo de software, con más del 50% de los costos directos en Uruguay y declaración jurada.';
 
-export const ESTIMATE_NOTICES: { regimes: TaxRegime[]; text: string }[] = [
-  {
-    regimes: ['unipersonal', 'sas-sin-caja'],
-    text: 'Confirmá con un contador la categoría mínima de BPS: BPS toma el mayor valor entre la categoría y «la remuneración percibida».',
-  },
-  {
-    regimes: ['sas-sin-caja'],
-    text: 'El FONASA del administrador de la SAS se aplica por analogía con la tabla de Industria y Comercio: es una estimación.',
-  },
-  {
-    regimes: ['sas-con-caja'],
-    text: 'La Caja Profesional se calcula con los sueldos fictos de enero de 2025: es una estimación.',
-  },
-];
-
-/** Summary shown in the dialog of the results */
-export const quickGuide = [
-  {
-    term: 'BPC',
-    explanation: 'Base de Prestaciones y Contribuciones',
-    title: String(TAX_YEAR),
-    lines: [`${pesos(BPC_VALUE)} por mes`],
-  },
-  {
-    term: 'BPS',
-    explanation: 'Banco de Previsión Social',
-    title: 'Jubilación (Unipersonal)',
-    lines: [
-      `${retirementText} sobre una categoría ficta, sin importar cuánto factures`,
-      `Categoría mínima, ${UNIPERSONAL_MIN_BFC} BFC: ${unipersonalRetirement} por mes`,
-    ],
-  },
-  {
-    term: 'FONASA',
-    explanation: 'Fondo Nacional de Salud',
-    title: `sobre el ${notionalShare} de lo facturado (Unipersonal)`,
-    lines: fonasaLines,
-  },
-  {
-    term: 'IRPF',
-    explanation: 'Impuesto a las Rentas de las Personas Físicas',
-    title: `sobre el ${notionalShare} de lo facturado`,
-    lines: [
-      ...bracketLines,
-      `Las deducciones se restan al ${percent(IRPF_DEDUCTIONS.rate)}, o al ${percent(IRPF_DEDUCTIONS.highIncomeRate)} si el bruto supera ${IRPF_DEDUCTIONS.highIncomeLimitBpc} BPC`,
-      `Por hijo: ${childDeductionText(IRPF_DEDUCTIONS.childBpcPerYear)}`,
-      `Por hijo con discapacidad: ${childDeductionText(IRPF_DEDUCTIONS.disabledChildBpcPerYear)}`,
-    ],
-  },
-  {
-    term: 'Fondo de Solidaridad',
-    explanation: 'Aporte de egresados, Ley 16.524',
-    title: '(Unipersonal)',
-    lines: [
-      `Desde el año ${SOLIDARITY_FUND.firstYear} de egreso, si el bruto supera ${SOLIDARITY_FUND.minIncomeBpc} BPC (el adicional de UdelaR, desde ${SOLIDARITY_FUND.additionalMinIncomeBpc} BPC)`,
-      'El monto depende de la duración de la carrera y de los años desde el egreso',
-    ],
-  },
-];
-
 // ============================================
 // STRUCTURE DATA — 7 Dimensions × 3 Regimes
 // ============================================
@@ -295,6 +235,12 @@ export const importantConsiderations: ImportantConsideration[] = [
     content: `La tasa sube por etapas (${cajaRates}). No encontramos una respuesta oficial sobre si un ingeniero en software o un egresado de IT debe aportar a la Caja: consultalo con un contador.`,
   },
   {
+    id: 'aproximaciones',
+    title: 'Qué cifras son aproximadas',
+    content:
+      'La categoría mínima de BPS: BPS toma el mayor valor entre la categoría y «la remuneración percibida». El FONASA del administrador de una SAS se aplica por analogía con la tabla de Industria y Comercio. La Caja Profesional se calcula con los sueldos fictos de enero de 2025. Confirmalas con un contador.',
+  },
+  {
     id: 'no-incluido',
     title: 'Lo que el simulador no incluye',
     content:
@@ -342,7 +288,7 @@ export const guideSections: GuideSection[] = [
         `SAS con Caja: aporte a la Caja Profesional en lugar de BPS; categoría ${DEFAULT_CAJA_CATEGORY} en ${TAX_YEAR}: ${caja}`,
         `Categorías: ${BFC_CATEGORIES.join(', ')} BFC`,
       ]) +
-      `\n\n${ESTIMATE_NOTICES[0].text}`,
+      '\n\nConfirmá con un contador la categoría mínima: BPS toma el mayor valor entre la categoría y «la remuneración percibida».',
     source: `BPS - Industria y Comercio, montos ${TAX_YEAR}`,
   },
   {
@@ -433,7 +379,7 @@ export const guideSections: GuideSection[] = [
         'El Fondo de Solidaridad',
         'Las deducciones por hijos',
       ]) +
-      '\n\nEn el campo "BPC ($)" podés probar otro valor. Si lo dejás vacío, se usa el valor por defecto. Los aportes a BPS se miden en BFC y no cambian con este campo.',
+      '\n\nEn "Más detalles" podés probar otro valor de la BPC. Si lo dejás vacío, se usa el valor por defecto. Los aportes a BPS se miden en BFC y no cambian con este campo.',
     source: `BPS - Valores ${TAX_YEAR}`,
   },
   {
@@ -441,7 +387,7 @@ export const guideSections: GuideSection[] = [
     title: 'Simulación de Ingresos',
     category: 'simulacion',
     content:
-      'Ingresá:\n' +
+      'Completá la frase y, si hace falta, "Más detalles":\n' +
       bullets([
         'Ingreso mensual sin IVA (USD o UYU) y tipo de cambio',
         'Tipo de cliente y régimen',
@@ -450,7 +396,7 @@ export const guideSections: GuideSection[] = [
         'Gastos: contador, facturación y escribana (pago único, solo SAS)',
         'Exoneración de IRAE (SAS): sin o total',
       ]) +
-      '\n\nVas a ver el neto en USD y UYU, cada impuesto y aporte por separado y la tasa efectiva. Con "Comparar" ves los tres regímenes.',
+      '\n\nVas a ver el neto en USD y UYU, cada impuesto y aporte por separado y qué porcentaje te queda. Se actualiza mientras escribís.',
     source: 'Simulador Contractor UY',
   },
   {
@@ -459,15 +405,15 @@ export const guideSections: GuideSection[] = [
     category: 'simulacion',
     content:
       '¿Cuánto necesitás facturar para llevarte un neto específico?\n\n' +
-      'Ingresá el neto que querés (USD o UYU) y las mismas opciones que en la simulación normal. El simulador busca el menor bruto que alcanza ese neto con las mismas reglas.',
+      'Elegí "Quiero cobrar" al principio de la frase y poné el neto que querés (USD o UYU). El simulador busca el menor bruto que alcanza ese neto con las mismas reglas.',
     source: 'Simulador Contractor UY',
   },
   {
     id: 'compare',
-    title: 'Comparación (Versus)',
+    title: 'Probá otros caminos',
     category: 'simulacion',
     content:
-      'Compara los 3 regímenes con el mismo ingreso bruto:\n' +
+      'Debajo del recibo ves cómo cambia el resultado con otro régimen, un 20% más, un hijo más o un contador. Tocá una opción para aplicarla. Cada régimen incluye:\n' +
       bullets([
         'Unipersonal: BPS, FONASA, IRPF y Fondo de Solidaridad',
         'SAS con Caja: Caja Profesional, IRAE y dividendos',

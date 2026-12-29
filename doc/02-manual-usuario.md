@@ -4,30 +4,40 @@ El simulador estima cuánto te queda por mes como contractor IT en Uruguay despu
 
 ## Simular
 
-1. Elegí el modo:
-   - **Simulación Normal:** ponés lo que facturás y ves lo que te queda.
-   - **Simulación Inversa:** ponés lo que querés que te quede y ves lo que tenés que facturar.
-2. Elegí si vas a escribir los montos en **USD** o **UYU**.
-3. Revisá el **tipo de cambio**. Se completa solo y lo podés editar.
-4. Elegí el **tipo de cliente**. A clientes locales se les agrega 22% de IVA en la factura; no cambia lo que te queda.
-5. Elegí el **régimen** y completá tu situación.
-6. Tocá **Calcular**.
+La pantalla es una frase para completar. Tocá lo resaltado y el recibo se actualiza mientras escribís; no hay botón para calcular.
 
-Podés escribir los números como `5000`, `5.000` o `1.234,56`.
+1. Elegí **Facturo** (ves lo que te queda) o **Quiero cobrar** (ves lo que tenés que facturar).
+2. Poné el monto por mes y el régimen: unipersonal, SAS sin Caja o SAS con Caja.
+3. Completá la familia (en SAS con Caja no se pregunta porque no cambia nada) y el contador.
+4. En **Más detalles** están los gastos y clientes, la SAS, la familia y salud, y los aportes y el título. El número al lado indica cuántas opciones cambiaste.
+5. Elegí si querés ver los montos en **US$ dólares** o en **$ pesos**.
+6. Revisá el **tipo de cambio**. Se completa solo con la cotización de hoy; si escribís otro, **volver a** recupera el original. El **?** explica de dónde sale.
 
-Después de una simulación normal, **Comparar** muestra los tres regímenes con el mismo ingreso.
+Podés escribir los números como `5000`, `5.000` o `1.234,56`. En el tipo de cambio, el punto y la coma son siempre decimales.
+
+Si un dato no es válido, se marca con un mensaje y el recibo no se muestra hasta que lo corrijas.
+
+## El recibo
+
+Muestra lo que facturás, un renglón por cada aporte, impuesto y gasto, lo que te queda con su porcentaje, y el monto grande en la moneda elegida y en la otra. El IVA (clientes de Uruguay) y la escribana (pago único) van como notas y no se restan del neto.
+
+## Probá otros caminos
+
+Cada tarjeta muestra cuánto cambiaría el resultado con otro régimen, un 20% más, un hijo más, o con o sin contador. Al tocarla se aplica el cambio y volvés al recibo.
 
 ## Datos que cambian el resultado
 
 | Dato | Efecto |
 |---|---|
-| Categoría de BPS | Define tu aporte jubilatorio. No depende de lo que facturás |
+| Categoría de BPS | Define tu aporte jubilatorio. No depende de lo que facturás. Arranca en la mínima: 11 BFC en Unipersonal y 15 BFC en SAS sin Caja |
 | Categoría de Caja Profesional | Define el aporte en SAS con Caja |
 | Cobertura FONASA por otra actividad | En Unipersonal quita el aporte mínimo; en SAS sin Caja quita el FONASA |
 | Cónyuge e hijos | Cambian la tasa de FONASA; los hijos suman deducciones de IRPF |
-| Año de egreso y duración de la carrera | Definen el Fondo de Solidaridad |
+| Título, año de egreso y duración de la carrera | Definen el Fondo de Solidaridad |
 | Contador y facturación | Se restan del neto; en SAS también bajan el IRAE |
+| Exoneración de IRAE | En SAS quita el IRAE y el impuesto a los dividendos |
 | Escribana | Pago único al crear la SAS. Se muestra aparte y no se resta del neto mensual |
+| BPC | Se usa la de 2026 salvo que escribas otra |
 
 ## Cómo se calcula
 
@@ -74,4 +84,4 @@ Facturás US$ 3.000 al exterior con el dólar a $40, en Unipersonal, categoría 
 
 ## Tus datos
 
-Se guardan solo en tu navegador. **Limpiar datos guardados** los borra y conserva tu elección de modo claro u oscuro.
+Se guardan solo en tu navegador. **Empezar de nuevo** los borra y conserva tu elección de modo claro u oscuro.

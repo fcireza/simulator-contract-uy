@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 interface TooltipProps {
   content: string;
@@ -7,41 +7,57 @@ interface TooltipProps {
   label?: string;
 }
 
+/** The bubble is placed against the closest positioned ancestor, so that it can use its width */
 export default function Tooltip({ content, children, label }: TooltipProps) {
-  const [isVisible, setIsVisible] = useState(false);
+  const [open, setOpen] = useState(false);
   const id = useId();
+  const root = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const { key: pressed } = event;
+      if (pressed === 'Escape') setOpen(false);
+    };
+    const onPress = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPress);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPress);
+    };
+  }, [open]);
 
   return (
-    <span className="relative inline-block">
+    <span
+      ref={root}
+      className="inline-flex"
+      onPointerEnter={() => setOpen(true)}
+      onPointerLeave={(event) => {
+        if (!event.currentTarget.contains(document.activeElement)) setOpen(false);
+      }}
+    >
       <button
         type="button"
         aria-label={label}
-        aria-describedby={isVisible ? id : undefined}
-        onMouseEnter={() => setIsVisible(true)}
-        onMouseLeave={() => setIsVisible(false)}
-        onFocus={() => setIsVisible(true)}
-        onBlur={() => setIsVisible(false)}
-        onClick={() => setIsVisible(true)}
-        onKeyDown={(event) => {
-          const { key: pressed } = event;
-          if (pressed !== 'Escape' || !isVisible) return;
-          // Keeps a surrounding dialog open
-          event.stopPropagation();
-          setIsVisible(false);
-        }}
-        className="inline-flex items-center cursor-help"
+        aria-describedby={id}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onClick={() => setOpen(true)}
+        className="inline-flex size-11 cursor-help items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-ink"
       >
         {children}
       </button>
-      {isVisible && (
-        <span
-          id={id}
-          role="tooltip"
-          className="absolute z-50 w-64 px-3 py-2 mt-1 text-xs font-normal text-white bg-gray-900 rounded-lg shadow-lg -left-2 bottom-full"
-        >
-          {content}
-        </span>
-      )}
+      <span
+        id={id}
+        role="tooltip"
+        hidden={!open}
+        className="absolute top-full left-0 z-20 w-80 max-w-full rounded-2xl border border-edge bg-raised px-4 py-3 text-left text-sm font-normal text-ink shadow-xl"
+      >
+        {content}
+      </span>
     </span>
   );
 }

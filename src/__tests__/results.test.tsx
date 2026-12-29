@@ -1,162 +1,272 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
+import { calculateNet, type TaxCalculationInput } from '../utils/taxCalculator';
 import {
   MODES,
   amount,
-  calculate,
-  chooseSas,
+  choose,
   fill,
-  openSection,
+  field,
+  inDollars,
+  inPesos,
+  lead,
+  line,
+  openDetails,
+  queryReceipt,
   rate,
+  receipt,
   renderApp,
   setupBrowser,
-  showBreakdown,
   teardownBrowser,
   text,
+  usd,
+  uyu,
 } from './helpers';
 
 beforeEach(() => setupBrowser());
 afterEach(teardownBrowser);
 
-/** Label and amount of one breakdown line */
-const line = (label: RegExp) => screen.getByText(label).closest('[data-line]')!.textContent;
+const base: TaxCalculationInput = {
+  incomeUsd: 5000,
+  exchangeRate: 40,
+  clientType: 'exterior',
+  regime: 'unipersonal',
+  useAccountant: false,
+  useEscribana: false,
+  useFacturacion: false,
+};
 
 async function simulate(user: UserEvent, income = '5000') {
+  await inPesos(user);
   await rate(user, '40');
-  await amount(user, 'normal', income);
-  await calculate(user);
-  await showBreakdown(user);
+  await inDollars(user);
+  await amount(user, income);
+  await inPesos(user);
 }
 
-describe('result lines (S11 golden values)', () => {
+const cards = () => within(screen.getByRole('region', { name: 'Probá otros caminos' }));
+const card = (question: string) => cards().getByRole('button', { name: new RegExp(question.replace(/[?¿]/g, '\\$&')) });
+
+describe('receipt golden values', () => {
   it('shows retirement and FONASA separately', async () => {
     const { user } = await renderApp();
     await simulate(user);
 
-    expect(line(/Jubilación BPS \+ FRL \(22,6%\)/)).toContain('-$4.594 UYU');
-    expect(line(/^FONASA \(4,5%\)/)).toContain('-$6.300 UYU');
-    expect(screen.getByText('$173.759 UYU')).toBeTruthy();
+    expect(line('Jubilación (BPS)')).toContain('−$ 4.594');
+    expect(line('Salud (FONASA)')).toContain('−$ 6.300');
+    expect(lead()).toBe('$ 173.759');
+    expect(within(receipt()).getByText('Facturás').closest('p')!.textContent).toContain('$ 200.000');
+    expect(receipt().textContent).toContain('86,9%');
+    expect(receipt().textContent).toContain(usd(4344));
   });
 
-  it('shows dividends and keeps the escribana out of the net as "Pago único"', async () => {
+  it('shows dividends and keeps the escribana out of the net', async () => {
     const { user } = await renderApp();
-    await chooseSas(user);
-    await openSection(user, 'Servicios y gastos');
-    await user.click(screen.getByRole('checkbox', { name: 'Servicio de Escribana (SAS)' }));
+    await choose(user, 'Régimen', 'una SAS sin Caja');
+    await choose(user, 'Escribana', 'Necesito');
     await simulate(user);
 
-    expect(line(/IRPF sobre dividendos \(7%\)/)).toContain('-$9.765 UYU');
-    expect(line(/Pago único: escribana/)).toContain('$8.000 UYU');
-    expect(screen.getByText('$129.731 UYU')).toBeTruthy();
+    expect(line('IRPF por dividendos')).toContain('−$ 9.765');
+    expect(receipt().textContent).toContain('Aparte, la escribana: $ 8.000, una sola vez.');
+    expect(lead()).toBe('$ 129.731');
   });
 
-  it('shows the IRPF deductions of the S4 rules', async () => {
+  it('applies the family situation', async () => {
     const { user } = await renderApp();
-    await openSection(user, 'Situación Familiar');
-    await user.click(screen.getByRole('checkbox', { name: 'Cónyuge a cargo' }));
-    await user.click(screen.getByRole('checkbox', { name: 'Hijos a cargo' }));
-    await fill(user, 'Sin discapacidad', '2');
-    await simulate(user);
-    await user.click(screen.getByRole('button', { name: /^IRPF/ }));
-
-    expect(line(/^FONASA \(/)).toContain('-$11.200 UYU');
-    expect(line(/^IRPF$/)).toContain('-$13.125 UYU');
-    expect(line(/Deducción por hijos/)).toContain('$22.880 UYU');
-    expect(text()).toContain('el 14% de las deducciones, o el 8% si el bruto supera 15 BPC');
-    expect(text()).toContain('15% personal + 0,1% FRL');
-    expect(screen.getByText('$171.081 UYU')).toBeTruthy();
-  });
-
-  it('shows no IRAE nor dividend tax with total exemption', async () => {
-    const { user } = await renderApp();
-    await chooseSas(user);
-    await user.click(screen.getByRole('button', { name: 'Total' }));
+    await choose(user, 'Cónyuge', 'con cónyuge a cargo');
+    await choose(user, 'Hijos a cargo', 'con 2 hijos');
     await simulate(user);
 
-    expect(line(/IRAE \(exonerado\)/)).toContain('$0 UYU');
-    expect(screen.queryByText(/IRPF sobre dividendos/)).toBeNull();
-    expect(screen.getByText('$189.496 UYU')).toBeTruthy();
+    expect(line('Salud (FONASA)')).toContain('−$ 11.200');
+    expect(line('IRPF')).toContain('−$ 13.125');
+    expect(lead()).toBe('$ 171.081');
   });
 
-  it.each([
-    ['unipersonal', async () => {}],
-    ['SAS sin Caja', async (user: UserEvent) => chooseSas(user)],
-    ['SAS con Caja', async (user: UserEvent) => chooseSas(user, { caja: true })],
-  ])('shows VAT as added on the invoice for %s', async (_, choose) => {
+  it('shows no IRAE nor dividend tax with the exemption', async () => {
     const { user } = await renderApp();
-    await choose(user);
-    await user.click(screen.getByLabelText(/^Local/));
+    await choose(user, 'Régimen', 'una SAS sin Caja');
+    await choose(user, 'Exoneración de IRAE', 'Tengo');
     await simulate(user);
 
-    expect(line(/IVA \(22%\): se suma en la factura/)).toContain('+$44.000 UYU');
+    expect(line('IRAE, exonerado')).toContain('$ 0');
+    expect(within(receipt()).queryByText('IRPF por dividendos')).toBeNull();
+    expect(lead()).toBe('$ 189.496');
   });
 
-  it.each(MODES)('explains a net of 0 caused by contributions (%s)', async (mode) => {
-    const { user } = await renderApp(mode);
-    await rate(user, '40');
-    if (mode === 'normal') await amount(user, mode, '100');
-    else {
-      await chooseSas(user, { caja: true });
-      await amount(user, mode, '0,001');
-    }
-    await calculate(user);
-
-    if (mode === 'normal') expect(screen.getByText(/superan lo facturado, por eso el neto figura en \$0/)).toBeTruthy();
-    else expect(screen.queryByText(/por eso el neto figura/)).toBeNull();
-  });
-});
-
-describe('new controls', () => {
-  it('offers the BPS categories with their amount, from 11 BFC in Unipersonal and 15 in SAS', async () => {
+  it('offers the Caja categories and charges the chosen one', async () => {
     const { user } = await renderApp();
-    const select = () => screen.getByLabelText('Categoría BPS') as HTMLSelectElement;
+    await choose(user, 'Régimen', 'una SAS con Caja');
+    expect(field('Categoría de Caja').value).toBe('2');
+    expect(field('Categoría de Caja').options).toHaveLength(10);
+    expect(screen.queryByLabelText('Categoría de BPS')).toBeNull();
+    await simulate(user);
+
+    expect(line('Caja Profesional')).toContain('−$ 13.441');
+    expect(lead()).toBe('$ 127.000');
+  });
+
+  it.each(['una unipersonal', 'una SAS sin Caja', 'una SAS con Caja'])(
+    'notes the VAT outside the net for %s',
+    async (regime) => {
+      const { user } = await renderApp();
+      await choose(user, 'Régimen', regime);
+      await choose(user, 'Clientes', 'de Uruguay');
+      await simulate(user);
+
+      expect(receipt().textContent).toContain('En la factura sumale $ 44.000 de IVA');
+    },
+  );
+
+  it('offers the BPS categories from 11 BFC in Unipersonal and 15 in SAS', async () => {
+    const { user } = await renderApp();
+    const select = () => field('Categoría de BPS');
 
     expect(select().value).toBe('11');
-    expect(select().options[0].textContent).toBe('11 BFC: $4.594 por mes');
-    await user.selectOptions(select(), '15');
+    expect(select().options[0].textContent).toBe('mínima, de $ 4.594');
+    await choose(user, 'Categoría de BPS', '15');
     await simulate(user);
-    expect(line(/Jubilación BPS/)).toContain('-$6.265 UYU');
+    expect(line('Jubilación (BPS)')).toContain('−$ 6.265');
 
-    await user.selectOptions(select(), '11');
-    await chooseSas(user);
+    await choose(user, 'Categoría de BPS', '11');
+    await choose(user, 'Régimen', 'una SAS sin Caja');
     expect(select().value).toBe('15');
-    expect(select().options[0].textContent).toBe('15 BFC: $6.265 por mes');
-  });
-
-  it('offers the Caja categories in SAS con Caja', async () => {
-    const { user } = await renderApp();
-    await chooseSas(user, { caja: true });
-    const select = screen.getByLabelText('Categoría de Caja Profesional') as HTMLSelectElement;
-
-    expect(select.value).toBe('2');
-    expect(select.options[1].textContent).toBe('Categoría 2: $13.441 por mes');
-    expect(screen.queryByLabelText('Categoría BPS')).toBeNull();
-    await simulate(user);
-    expect(line(/^Caja Profesional/)).toContain('-$13.441 UYU');
-    expect(screen.getByText('$127.000 UYU')).toBeTruthy();
+    expect(select().options[0].textContent).toBe('mínima, de $ 6.265');
   });
 
   it('drops the FONASA minimum with other coverage', async () => {
     const { user } = await renderApp();
-    await user.click(screen.getByRole('checkbox', { name: 'Ya tengo cobertura FONASA por otra actividad' }));
+    await choose(user, 'Otra cobertura de FONASA', 'Ya tengo');
     await simulate(user, '3000');
 
-    expect(line(/^FONASA \(/)).toContain('-$3.780 UYU');
+    expect(line('Salud (FONASA)')).toContain('−$ 3.780');
   });
 
-  it('asks for the career duration once a graduation year is set and applies it', async () => {
+  it('asks for the year and the career only with a degree, and applies them', async () => {
     const { user } = await renderApp();
-    await openSection(user, 'Situación Familiar');
-    expect(screen.queryByLabelText('Duración de la carrera')).toBeNull();
-    await fill(user, 'Año de graduación universitaria', '201');
-    expect(screen.queryByLabelText('Duración de la carrera')).toBeNull();
-    await fill(user, 'Año de graduación universitaria', '2015');
-    await user.selectOptions(screen.getByLabelText('Duración de la carrera'), 'under4');
+    const degree = 'Título universitario o terciario';
+    expect(screen.queryByLabelText('Año de egreso')).toBeNull();
+    await choose(user, degree, 'Tengo');
+    expect(field('Año de egreso').value).toBe('');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await fill(user, 'Año de egreso', '2015');
+    await choose(user, 'Duración de la carrera', 'de menos de 4 años');
     await simulate(user);
 
     // 1 BPC a year from year 10 for careers under 4 years
-    expect(line(/^Fondo de Solidaridad$/)).toContain('-$572 UYU');
+    expect(line('Fondo de Solidaridad')).toContain('−$ 572');
+
+    await choose(user, degree, 'No tengo');
+    expect(screen.queryByLabelText('Año de egreso')).toBeNull();
+    expect(within(receipt()).queryByText('Fondo de Solidaridad')).toBeNull();
+  });
+
+  it.each(MODES)('explains contributions above the income (%s)', async (mode) => {
+    const { user } = await renderApp(mode);
+    if (mode === 'reverse') await choose(user, 'Régimen', 'una SAS con Caja');
+    await amount(user, mode === 'normal' ? '100' : '0,001');
+
+    const explained = /los aportes y gastos superan lo que facturás/;
+    if (mode === 'normal') expect(receipt().textContent).toMatch(explained);
+    else expect(receipt().textContent).not.toMatch(explained);
+  });
+
+  it.each(['US$ dólares', '$ pesos'])('lists lines that add up to the total in %s', async (currency) => {
+    const { user } = await renderApp();
+    await choose(user, 'Régimen', 'una SAS sin Caja');
+    await choose(user, 'Contador', 'Pago');
+    await choose(user, 'Facturación electrónica', 'Pago');
+    await amount(user, '4321');
+    await user.click(screen.getByRole('radio', { name: currency }));
+
+    const value = (content: string) => Number(content.replace(/[^\d]/g, ''));
+    const parts = within(receipt())
+      .getAllByRole('listitem')
+      .map((item) => value(item.querySelector('b')!.textContent!));
+    const row = (label: RegExp) =>
+      value(within(receipt()).getByText(label).closest('p')!.querySelector('b')!.textContent!);
+
+    expect(parts.length).toBeGreaterThan(4);
+    expect(parts.reduce((sum, part) => sum + part, 0) + row(/^Te queda$|^Te queda /)).toBe(row(/^Facturás$/));
+  });
+});
+
+describe('other paths', () => {
+  it('offers the other regimes, 20% more, one more child and the accountant', async () => {
+    await renderApp();
+
+    expect(
+      cards()
+        .getAllByRole('button')
+        .map((button) => button.querySelector('span')!.textContent),
+    ).toEqual([
+      '¿Y si fuera SAS sin Caja?',
+      '¿Y si fuera SAS con Caja?',
+      '¿Y si facturo un 20% más?',
+      '¿Y si tengo un hijo más?',
+      '¿Y si pago un contador?',
+    ]);
+    expect(cards().getByText(/categoría de BPS arranca en la mínima: confirmalo con un contador/)).toBeTruthy();
+  });
+
+  it('shows the result and the difference, then applies the change and shows the receipt', async () => {
+    const { user } = await renderApp();
+    await inPesos(user);
+    const net = (regime: TaxCalculationInput['regime']) =>
+      calculateNet({ ...base, incomeUsd: 3000, exchangeRate: 39.5, regime }).netUyu;
+    const other = card('¿Y si fuera SAS sin Caja?');
+    expect(other.textContent).toContain(uyu(net('sas-sin-caja')));
+    expect(other.textContent).toContain(`${uyu(net('unipersonal') - net('sas-sin-caja'))} menos`);
+
+    await user.click(other);
+
+    expect(field('Régimen').value).toBe('sas-sin-caja');
+    expect(lead()).toBe(uyu(net('sas-sin-caja')));
+    expect(document.activeElement).toBe(receipt());
+    expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([receipt()]);
+  });
+
+  it.each([
+    ['US$ dólares', '3.600'],
+    ['$ pesos', '144.000'],
+  ])('bills 20%% more while showing %s', async (currency, shown) => {
+    const { user } = await renderApp();
+    await inPesos(user);
+    await rate(user, '40');
+    await user.click(screen.getByRole('radio', { name: currency }));
+
+    await user.click(card('¿Y si facturo un 20% más?'));
+
+    expect(field('Monto por mes').value).toBe(shown);
+    expect(localStorage.getItem('simulator-incomeCurrency') ?? '"USD"').toBe('"USD"');
+  });
+
+  it('scales an amount typed in pesos in pesos', async () => {
+    const { user } = await renderApp();
+    await inPesos(user);
+    await amount(user, '100.000');
+
+    await user.click(card('¿Y si facturo un 20% más?'));
+
+    expect(field('Monto por mes').value).toBe('120.000');
+  });
+
+  it('adds a child and toggles the accountant', async () => {
+    const { user } = await renderApp();
+    await user.click(card('¿Y si tengo un hijo más?'));
+    expect(field('Hijos a cargo').value).toBe('1');
+    await user.click(card('¿Y si pago un contador?'));
+    expect(field('Contador').value).toBe('yes');
+    await user.click(card('¿Y si no pago contador?'));
+    expect(field('Contador').value).toBe('no');
+  });
+
+  it('asks about what is wanted in reverse mode, and has no child card with Caja', async () => {
+    const { user } = await renderApp('reverse');
+    await choose(user, 'Régimen', 'una SAS con Caja');
+
+    expect(card('¿Y si quiero un 20% más?')).toBeTruthy();
+    expect(cards().queryByRole('button', { name: /hijo más/ })).toBeNull();
   });
 });
 
@@ -168,6 +278,7 @@ describe('notices', () => {
     await renderApp();
 
     expect(screen.getByText(notice)).toBeTruthy();
+    expect(receipt().textContent).toContain('Valores de 2026');
   });
 
   it('has no year notice during 2026', async () => {
@@ -176,35 +287,29 @@ describe('notices', () => {
     expect(screen.queryByText(notice)).toBeNull();
   });
 
-  it.each([
-    ['unipersonal', async () => {}, [/la remuneración percibida/]],
-    ['SAS sin Caja', async (user: UserEvent) => chooseSas(user), [/la remuneración percibida/, /por analogía/]],
-    ['SAS con Caja', async (user: UserEvent) => chooseSas(user, { caja: true }), [/sueldos fictos de enero de 2025/]],
-  ])('flags the estimates of %s', async (_, choose, patterns) => {
-    const { user } = await renderApp();
-    await choose(user);
-    await calculate(user);
+  it('announces the net 800 ms after the last change', async () => {
+    vi.useFakeTimers();
+    await renderApp();
+    const status = () => screen.getByRole('status').textContent;
 
-    for (const pattern of patterns) expect(screen.getByText(pattern)).toBeTruthy();
+    fireEvent.change(field('Monto por mes'), { target: { value: '4000' } });
+    act(() => void vi.advanceTimersByTime(500));
+    fireEvent.change(field('Monto por mes'), { target: { value: '5000' } });
+    act(() => void vi.advanceTimersByTime(500));
+    expect(status()).toBe('');
+    act(() => void vi.advanceTimersByTime(300));
+    expect(status()).toBe(`Te quedan ${lead()} por mes`);
+
+    fireEvent.change(field('Monto por mes'), { target: { value: '' } });
+    expect(status()).toBe('');
+    expect(queryReceipt()).toBeNull();
+    expect(text()).not.toContain('NaN');
   });
 
-  it('shows every new amount and estimate in the regime comparison', async () => {
+  it('keeps every section of the details reachable', async () => {
     const { user } = await renderApp();
-    await user.click(screen.getByLabelText(/^Local/));
-    await chooseSas(user);
-    await openSection(user, 'Servicios y gastos');
-    await user.click(screen.getByRole('checkbox', { name: 'Servicio de Escribana (SAS)' }));
-    await rate(user, '40');
-    await amount(user, 'normal', '5000');
-    await calculate(user);
-    await user.click(screen.getByRole('button', { name: 'Comparar regímenes impositivos' }));
-    const dialog = within(screen.getByRole('dialog', { name: 'Comparación de Regímenes' }));
+    await openDetails(user);
 
-    expect(dialog.getAllByText(/Jubilación BPS/)).toHaveLength(2);
-    expect(dialog.getAllByText(/IRPF sobre dividendos/)).toHaveLength(2);
-    expect(dialog.getAllByText(/Pago único: escribana/)).toHaveLength(2);
-    expect(dialog.getAllByText(/IVA \(22%\): se suma en la factura/)).toHaveLength(3);
-    expect(dialog.getByText(/Las cifras de SAS y Caja son estimaciones a confirmar con un contador/)).toBeTruthy();
-    expect(dialog.getByText(/categoría mínima de BPS/)).toBeTruthy();
+    expect(screen.getByText('Más detalles').closest('details')!.open).toBe(true);
   });
 });

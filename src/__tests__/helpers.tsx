@@ -1,6 +1,5 @@
-import { screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
-import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import App from '../App';
 import { __resetBatch } from '../hooks/usePersistedState';
@@ -8,8 +7,7 @@ import { __resetBatch } from '../hooks/usePersistedState';
 export type Mode = 'normal' | 'reverse';
 export const MODES: Mode[] = ['normal', 'reverse'];
 
-export const AMOUNT_LABEL = { normal: /Ingreso Mensual \(/, reverse: /Ingreso Neto Deseado \(/ };
-export const RESULT_TITLE = { normal: 'Ingreso Neto Estimado', reverse: 'Ingreso Bruto Necesario' };
+export const LEAD_LABEL = { normal: 'Te quedan', reverse: 'Tenés que facturar' };
 
 /** Fresh browser with a fixed date; the exchange rate request stays pending unless a test stubs it. */
 export function setupBrowser(date = '2026-06-15T12:00:00') {
@@ -21,6 +19,7 @@ export function setupBrowser(date = '2026-06-15T12:00:00') {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal('fetch', () => new Promise(() => {}));
   window.scrollTo = vi.fn();
+  Element.prototype.scrollIntoView = vi.fn();
 }
 
 export function teardownBrowser() {
@@ -28,32 +27,36 @@ export function teardownBrowser() {
   vi.unstubAllGlobals();
 }
 
+export const field = (label: string | RegExp) => screen.getByLabelText<HTMLInputElement & HTMLSelectElement>(label);
+export const choose = (user: UserEvent, label: string, option: string) => user.selectOptions(field(label), option);
+
 export async function renderApp(mode: Mode = 'normal') {
   const user = userEvent.setup();
   const view = render(<App />);
-  if (mode === 'reverse') await user.click(screen.getByRole('button', { name: 'Simulación Inversa' }));
+  if (mode === 'reverse') await choose(user, 'Qué sabés', 'Quiero cobrar');
   return { user, ...view };
 }
 
 export async function fill(user: UserEvent, label: RegExp | string, value: string) {
-  const field = screen.getByLabelText(label);
-  await user.clear(field);
-  if (value) await user.type(field, value);
+  await user.clear(field(label));
+  if (value) await user.type(field(label), value);
 }
 
-export const rate = (user: UserEvent, value: string) => fill(user, /Tipo de Cambio/, value);
-export const amount = (user: UserEvent, mode: Mode, value: string) => fill(user, AMOUNT_LABEL[mode], value);
+export const rate = (user: UserEvent, value: string) => fill(user, '1 dólar = $', value);
+export const amount = (user: UserEvent, value: string) => fill(user, 'Monto por mes', value);
+export const inPesos = (user: UserEvent) => user.click(screen.getByRole('radio', { name: '$ pesos' }));
+export const inDollars = (user: UserEvent) => user.click(screen.getByRole('radio', { name: 'US$ dólares' }));
+export const openDetails = (user: UserEvent) => user.click(screen.getByText('Más detalles'));
 
-export const calculate = (user: UserEvent) => user.click(screen.getByRole('button', { name: /^Calcular/ }));
+export const receipt = () => screen.getByRole('region', { name: 'Tu recibo del mes' });
+export const queryReceipt = () => screen.queryByRole('region', { name: 'Tu recibo del mes' });
+/** Label and amount of one receipt line */
+export const line = (label: string | RegExp) => within(receipt()).getByText(label).closest('li')!.textContent;
+/** The big number of the receipt */
+export const lead = (mode: Mode = 'normal') =>
+  within(receipt()).getByText(LEAD_LABEL[mode]).nextElementSibling!.textContent;
 
-export const openSection = (user: UserEvent, name: string) => user.click(screen.getByRole('button', { name }));
-
-export async function chooseSas(user: UserEvent, { caja = false } = {}) {
-  await user.selectOptions(screen.getByLabelText('Régimen Impositivo'), 'sas');
-  if (caja) await user.click(screen.getByRole('switch', { name: 'Aporta a Caja Profesional' }));
-}
-
-export const showBreakdown = (user: UserEvent) =>
-  user.click(screen.getByRole('button', { name: 'Ver desglose detallado' }));
+export const uyu = (value: number) => `$ ${value.toLocaleString('es-UY')}`;
+export const usd = (value: number) => `US$ ${value.toLocaleString('es-UY')}`;
 
 export const text = () => document.body.textContent ?? '';

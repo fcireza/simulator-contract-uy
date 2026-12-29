@@ -45,7 +45,7 @@ describe('routing', () => {
 
       expect(notPrevented).toBe(true);
       expect(window.location.pathname).toBe('/');
-      expect(heading()).toBe('Simulador de Ingresos');
+      expect(heading()).toBe('Contanos tu caso y mirá cuánto te queda como contractor IT en Uruguay');
     },
   );
 
@@ -54,7 +54,9 @@ describe('routing', () => {
     fireEvent.click(footer().getByRole('link', { name: 'Acerca' }));
 
     act(() => window.history.back());
-    await waitFor(() => expect(heading()).toBe('Simulador de Ingresos'));
+    await waitFor(() =>
+      expect(heading()).toBe('Contanos tu caso y mirá cuánto te queda como contractor IT en Uruguay'),
+    );
     expect(document.title).toContain('Simulador');
 
     act(() => window.history.forward());
@@ -74,7 +76,7 @@ describe('routing', () => {
 
     render(<App />);
 
-    expect(heading()).toBe('Simulador de Ingresos');
+    expect(heading()).toBe('Contanos tu caso y mirá cuánto te queda como contractor IT en Uruguay');
     expect(navLink('Simulador').getAttribute('aria-current')).toBe('page');
   });
 
