@@ -22,7 +22,7 @@ The tax engine (`src/utils/taxCalculator.ts`, `src/data/`) does not change. Slic
 - [x] T1 Shell: header, footer, guide, about. S1-S4, S10. Worker, parallel with T2. Commit: 977a50f
 - [x] T2 Simulator. S1, S5-S10, and `doc/02-manual-usuario.md`. Worker, parallel with T1. Commit: 81e1966
 - [x] T3 README, screenshot, social preview and Open Graph image. Inline, after T1 and T2. Commit: 6f61287 and the docs commit
-- [ ] T4 Full checks, browser check, review and push. Inline.
+- [x] T4 Full checks, browser check, review (assessed medium, not due) and push. Inline.
 
 ## Log
 
