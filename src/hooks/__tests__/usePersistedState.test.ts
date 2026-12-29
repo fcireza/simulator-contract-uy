@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import usePersistedState, { clearPersistedKey, clearAllPersisted, __resetBatch } from '../usePersistedState';
+import usePersistedState, { clearAllPersisted, __resetBatch } from '../usePersistedState';
 
 describe('usePersistedState', () => {
   beforeEach(() => {
@@ -64,6 +64,13 @@ describe('usePersistedState', () => {
     expect(result.current[0]).toBe('fallback');
   });
 
+  it('should fall back to the default when the reader rejects the stored shape', () => {
+    localStorage.setItem('shape-key', '42');
+    const read = (stored: unknown) => (typeof stored === 'string' ? stored : undefined);
+    const { result } = renderHook(() => usePersistedState('shape-key', 'fallback', read));
+    expect(result.current[0]).toBe('fallback');
+  });
+
   it('should handle localStorage unavailable on read', () => {
     const originalGetItem = Storage.prototype.getItem;
     Storage.prototype.getItem = vi.fn(() => {
@@ -117,22 +124,6 @@ describe('usePersistedState', () => {
   });
 });
 
-describe('clearPersistedKey', () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
-
-  it('should remove a specific key', () => {
-    localStorage.setItem('simulator-test', 'value');
-    clearPersistedKey('simulator-test');
-    expect(localStorage.getItem('simulator-test')).toBe(null);
-  });
-
-  it('should not throw if key does not exist', () => {
-    expect(() => clearPersistedKey('nonexistent')).not.toThrow();
-  });
-});
-
 describe('clearAllPersisted', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -148,6 +139,14 @@ describe('clearAllPersisted', () => {
     expect(localStorage.getItem('simulator-incomeUsd')).toBe(null);
     expect(localStorage.getItem('simulator-bpc')).toBe(null);
     expect(localStorage.getItem('other-key')).toBe('should-stay');
+  });
+
+  it('should keep the dark mode choice', () => {
+    localStorage.setItem('simulator-it-dark-mode', 'false');
+
+    clearAllPersisted();
+
+    expect(localStorage.getItem('simulator-it-dark-mode')).toBe('false');
   });
 
   it('should not throw if localStorage is unavailable', () => {

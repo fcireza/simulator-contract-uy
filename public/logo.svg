@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg
     xmlns="http://www.w3.org/2000/svg"
-    width="800"
-    height="900"
-    viewBox="0 0 800 900">
+    width="350"
+    height="600"
+    viewBox="225 105 350 600">
 
     <defs>
         <linearGradient id="paperBlue" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -29,13 +29,6 @@
                 stroke:#163F74;
                 stroke-width:14;
                 stroke-linecap:round;
-            }
-
-            .text{
-                font-family:Arial, Helvetica, sans-serif;
-                font-size:72px;
-                fill:#163F74;
-                font-weight:300;
             }
         </style>
     </defs>

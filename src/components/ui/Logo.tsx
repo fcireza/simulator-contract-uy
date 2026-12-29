@@ -1,30 +1,13 @@
-import { useDarkModeContext } from '../../hooks/DarkModeContext';
+import Link from '../../routing/Link';
 
-interface LogoProps {
-  onClick: () => void;
-  size?: 'sm' | 'lg';
-}
-
-const sizes = {
-  sm: { img: 'h-9 w-auto', text: 'text-xl', gap: 'gap-2' },
-  lg: { img: 'h-14 w-auto', text: 'text-3xl', gap: 'gap-3' },
-} as const;
-
-export default function Logo({ onClick, size = 'sm' }: LogoProps) {
-  const { darkMode } = useDarkModeContext();
-  const s = sizes[size];
-
+export default function Logo() {
   return (
-    <button
-      onClick={onClick}
-      className={`flex items-center ${s.gap} hover:opacity-80 transition-opacity ${
-        darkMode ? 'text-white' : 'text-gray-900'
-      }`}
+    <Link
+      to="/"
+      className="flex min-h-11 min-w-11 items-center justify-center gap-[7px] font-round text-base font-bold sm:gap-2.5 sm:text-[19px]"
     >
-      <img src="/logo.svg" alt="ContractSimulator" className={s.img} />
-      <span className={`${s.text} font-bold tracking-tight`}>
-        Contract <span className={darkMode ? 'text-accent' : 'text-primary-600'}>Simulator</span>
-      </span>
-    </button>
+      <img src="/logo.svg" alt="" className="h-[30px] w-auto sm:h-9" />
+      <span className="max-[440px]:sr-only">Contract Simulator</span>
+    </Link>
   );
 }

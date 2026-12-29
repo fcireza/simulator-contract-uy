@@ -1,9 +1,10 @@
-import { useDarkModeContext } from '../hooks/DarkModeContext';
+import { IRPF_BRACKETS, SOLIDARITY_FUND, TAX_YEAR } from '../data/taxParameters';
+import { formatPercent } from '../utils/format';
 
 const features = [
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -12,12 +13,12 @@ const features = [
         />
       </svg>
     ),
-    title: 'Cálculos 2026',
-    description: 'Basado en valores oficiales de BPS, DGI, FONASA y Fondo de Solidaridad actualizados a 2026.',
+    title: `Cálculos ${TAX_YEAR}`,
+    description: `Estimaciones con los valores de ${TAX_YEAR} de BPS, DGI, FONASA y Fondo de Solidaridad.`,
   },
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -27,11 +28,11 @@ const features = [
       </svg>
     ),
     title: '3 Regímenes',
-    description: 'Compara Unipersonal, SAS CON/SIN caja profesional para ver cuál te conviene más.',
+    description: 'Compará Unipersonal y SAS con o sin Caja Profesional.',
   },
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -45,7 +46,7 @@ const features = [
   },
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -54,12 +55,12 @@ const features = [
         />
       </svg>
     ),
-    title: '8 Tramos IRPF',
-    description: 'Sistema progresivo de 8 tramos (0% a 36%) con deducibles por hijos y discapacidad.',
+    title: `${IRPF_BRACKETS.length} Tramos IRPF`,
+    description: `Escala progresiva de ${formatPercent(IRPF_BRACKETS[0].rate)} a ${formatPercent(IRPF_BRACKETS[IRPF_BRACKETS.length - 1].rate)}, con deducciones por aportes e hijos.`,
   },
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -73,7 +74,7 @@ const features = [
   },
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -87,7 +88,7 @@ const features = [
   },
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -101,7 +102,7 @@ const features = [
   },
   {
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -111,33 +112,32 @@ const features = [
       </svg>
     ),
     title: 'Fondo de Solidaridad',
-    description: 'Cálculo automático para graduados 5+ años con ingresos >8 BPC.',
+    description: `Según la carrera y los años desde el egreso, desde el año ${SOLIDARITY_FUND.firstYear} y con más de ${SOLIDARITY_FUND.minIncomeBpc} BPC (${SOLIDARITY_FUND.additionalMinIncomeBpc} para el adicional de UdelaR).`,
   },
 ];
 
 export default function About() {
-  const { darkMode } = useDarkModeContext();
-  const cardClass = darkMode ? 'bg-gray-800/50 border-gray-700' : 'bg-white border-gray-200';
-  const textClass = darkMode ? 'text-gray-300' : 'text-gray-600';
-  const headingClass = darkMode ? 'text-white' : 'text-gray-900';
-  const accentClass = 'text-accent';
-
   return (
-    <div className={`max-w-5xl mx-auto ${textClass}`}>
+    <div className="mx-auto max-w-4xl pt-6 text-muted">
       {/* Header */}
       <div className="text-center mb-12">
-        <h2 className={`text-4xl font-bold mb-4 ${headingClass}`}>Acerca del Simulador</h2>
+        <h1 className="mb-4 font-round text-3xl font-bold text-ink sm:text-4xl">Acerca del Simulador</h1>
         <p className="text-lg max-w-2xl mx-auto">
-          Una herramienta gratuita para{' '}
-          <span className={`font-semibold ${accentClass}`}>contractors IT en Uruguay</span> que ayuda a calcular el
-          ingreso neto después de impuestos.
+          Una herramienta gratuita para <span className="font-semibold text-key">contractors IT en Uruguay</span> que
+          ayuda a calcular el ingreso neto después de impuestos.
         </p>
       </div>
 
       {/* Mission Section - Moved to first place */}
-      <div className={`p-8 rounded-xl ${cardClass} mb-8`}>
-        <h3 className={`text-xl font-bold mb-4 ${headingClass}`}>
-          <svg className="w-6 h-6 inline mr-2 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <div className="mb-8 rounded-2xl border border-line bg-surface p-6 sm:p-8">
+        <h2 className="mb-4 font-round text-xl font-bold text-ink">
+          <svg
+            aria-hidden="true"
+            className="w-6 h-6 inline mr-2 text-key"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -153,7 +153,7 @@ export default function About() {
             <circle cx="12" cy="12" r="2" fill="currentColor" />
           </svg>
           Nuestro Objetivo
-        </h3>
+        </h2>
         <p className="mb-4">
           Este simulador nació de la necesidad de muchos desarrolladores y profesionales IT en Uruguay que trabajan como
           independientes (contractors) para empresas del exterior.
@@ -168,21 +168,24 @@ export default function About() {
       {/* Features Grid */}
       <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
         {features.map((feature) => (
-          <div
-            key={feature.title}
-            className={`p-5 rounded-xl border ${cardClass} transition-all hover:scale-[1.02] duration-200`}
-          >
-            <div className={`mb-3 ${accentClass}`}>{feature.icon}</div>
-            <h3 className={`text-base font-semibold mb-2 ${headingClass}`}>{feature.title}</h3>
+          <div key={feature.title} className="rounded-2xl border border-line bg-surface p-5">
+            <div className="mb-3 text-key">{feature.icon}</div>
+            <h2 className="mb-2 font-round text-base font-semibold text-ink">{feature.title}</h2>
             <p className="text-sm">{feature.description}</p>
           </div>
         ))}
       </div>
 
       {/* Disclaimer */}
-      <div className={`p-6 rounded-xl border-l-4 border-yellow-500 ${darkMode ? 'bg-yellow-900/20' : 'bg-yellow-50'}`}>
-        <h4 className={`font-semibold mb-2 ${headingClass}`}>
-          <svg className="w-6 h-6 inline mr-2 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <div className="rounded-2xl border-l-4 border-key bg-surface p-6">
+        <h2 className="mb-2 font-round font-semibold text-ink">
+          <svg
+            aria-hidden="true"
+            className="w-6 h-6 inline mr-2 text-key"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -191,20 +194,15 @@ export default function About() {
             />
           </svg>
           Disclaimer Importante
-        </h4>
+        </h2>
         <p className="text-sm">
           Este simulador es una <span className="font-medium">herramienta informativa</span> y NO sustituye el
-          asesoramiento fiscal profesional. Los cálculos son aproximados (precisión estimada ±10%) y pueden variar según
-          tu situación particular.
+          asesoramiento fiscal profesional. Los cálculos son estimaciones y pueden variar según tu situación particular.
         </p>
         <p className="text-sm mt-2">
-          Para decisiones fiscales importantes,{' '}
-          <span className="font-medium">siempre consultar con un contador habilitado</span> por el Colegio de Contadores
-          del Uruguay.
+          Para decisiones fiscales importantes, <span className="font-medium">consultá siempre con un contador</span>.
         </p>
       </div>
-      <br />
-      <hr />
     </div>
   );
 }

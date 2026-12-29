@@ -6,42 +6,48 @@ interface ExchangeRateResult {
   error: string | null;
 }
 
+const FETCH_TIMEOUT_MS = 8000;
+
 /**
  * Fetch the current USD → UYU exchange rate from a free API.
- * Falls back to the default (39.5) on error.
+ * Falls back to the default on error, timeout or an unusable value.
  */
-export function useExchangeRate(defaultRate: number = 39.5): ExchangeRateResult & { rate: number } {
-  const [rate, setRate] = useState<number>(defaultRate);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function useExchangeRate(defaultRate: number): ExchangeRateResult {
+  const [result, setResult] = useState<ExchangeRateResult>({ rate: defaultRate, loading: true, error: null });
 
   useEffect(() => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    let mounted = true;
+
     const fetchRate = async () => {
       try {
-        setLoading(true);
-        setError(null);
-
-        // Try exchangingate-api.com (free, no key needed)
-        const res = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
+        const res = await fetch('https://api.exchangerate-api.com/v4/latest/USD', { signal: controller.signal });
         if (!res.ok) throw new Error('API error');
         const data = await res.json();
-        const uyRate = data.rates?.UYU;
-        if (!uyRate) throw new Error('UYU rate not found');
-
-        setRate(Math.round(uyRate * 100) / 100);
+        const uyRate: unknown = data.rates?.UYU;
+        const rounded = typeof uyRate === 'number' ? Math.round(uyRate * 100) / 100 : NaN;
+        if (!Number.isFinite(rounded) || rounded <= 0) throw new Error('UYU rate not usable');
+        if (mounted) setResult({ rate: rounded, loading: false, error: null });
       } catch (err) {
+        if (!mounted) return;
         if (import.meta.env.DEV) {
           console.warn('Failed to fetch exchange rate, using default:', err);
         }
-        setError('No se pudo obtener la cotización actual, usando valor por defecto.');
-        setRate(defaultRate);
+        setResult({ rate: defaultRate, loading: false, error: 'No se pudo obtener la cotización actual.' });
       } finally {
-        setLoading(false);
+        clearTimeout(timeout);
       }
     };
 
     fetchRate();
+
+    return () => {
+      mounted = false;
+      clearTimeout(timeout);
+      controller.abort();
+    };
   }, [defaultRate]);
 
-  return { rate, loading, error };
+  return result;
 }

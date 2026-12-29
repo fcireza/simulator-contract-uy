@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { convertCurrency } from '../convertCurrency';
+import { amountIn, convertCurrency } from '../convertCurrency';
 
 describe('convertCurrency', () => {
   describe('USD to UYU', () => {
@@ -66,5 +66,16 @@ describe('convertCurrency', () => {
       const result = convertCurrency(131666.54, 39.5, 'toUSD');
       expect(result).toBe(3333.33);
     });
+  });
+});
+
+describe('amountIn', () => {
+  it('keeps the text in the currency it was typed in', () => {
+    expect(amountIn({ text: '5.000', currency: 'USD' }, 'USD', '40').text).toBe('5.000');
+  });
+
+  it('writes a conversion in es-UY', () => {
+    expect(amountIn({ text: '3000', currency: 'USD' }, 'UYU', '41,46').text).toBe('124.380');
+    expect(amountIn({ text: '100', currency: 'UYU' }, 'USD', '41,46').text).toBe('2,41');
   });
 });
