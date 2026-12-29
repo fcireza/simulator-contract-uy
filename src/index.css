@@ -15,6 +15,60 @@
   --color-primary-800: #163f74;
   --color-primary-900: #0e2a4e;
   --color-accent: #f2be3b;
+  --font-round: ui-rounded, 'SF Pro Rounded', Nunito, 'Segoe UI', system-ui, sans-serif;
+}
+
+/* Semantic colors: each one follows the light or dark mode of the closest .dark */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-paper: var(--paper);
+  --color-hill: var(--hill);
+  --color-field: var(--field);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-key: var(--key);
+  --color-on-key: var(--on-key);
+  --color-up: var(--up);
+  --color-down: var(--down);
+}
+
+:root {
+  --canvas: #ebf4fa;
+  --surface: #fff;
+  --raised: #e3eef6;
+  --paper: #fff;
+  --hill: #cfe3f1;
+  --field: #cfe3f1;
+  --line: #cbdde9;
+  --edge: #6b88a6;
+  --ink: #0e2a4e;
+  --muted: #3f5b7b;
+  --key: #163f74;
+  --on-key: #fff;
+  --up: #1d6b48;
+  --down: #a83a17;
+}
+
+.dark {
+  --canvas: #14161d;
+  --surface: #1c1e27;
+  --raised: #292c39;
+  --paper: #292c39;
+  --hill: #1c1e27;
+  --field: #292c39;
+  --line: #363a49;
+  --edge: #7f8397;
+  --ink: #f4f2f3;
+  --muted: #b7b5bf;
+  --key: #8ec3ea;
+  --on-key: #0e2a4e;
+  --up: #85d6ae;
+  --down: #ffa58a;
+  color-scheme: dark;
 }
 
 body {
