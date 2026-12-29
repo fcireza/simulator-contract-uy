@@ -7,62 +7,50 @@
             <stop offset="0%" stop-color="#3D7FBE"/>
             <stop offset="100%" stop-color="#235E9D"/>
         </linearGradient>
-<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0E2A4E"/><stop offset="1" stop-color="#163F74"/></linearGradient></defs>
-<rect width="1280" height="640" fill="url(#bg)"/><rect x="90" y="170" width="300" height="300" rx="38" fill="#EBF4FA"/><g transform="translate(170 200) scale(0.4) translate(-225 -105)" >
-
-    
+<linearGradient id="head" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#235E9D"/><stop offset="1" stop-color="#163F74"/></linearGradient>
+<linearGradient id="fold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A8CDE9"/><stop offset="1" stop-color="#6AAAD6"/></linearGradient>
+<clipPath id="top"><path d="M0 0H406L460 54V98L0 122z"/></clipPath></defs>
+<rect width="1280" height="640" fill="#14161d"/>
+<g font-family="SF Pro Rounded, Nunito, Helvetica Neue, Arial, sans-serif">
+<rect x="72" y="104" width="76" height="76" rx="18" fill="#EBF4FA"/>
+<g transform="translate(92.500 112) scale(.1) translate(-225 -105)">
     <polygon
         points="240,120 470,120 560,210 560,360 240,470"
         fill="url(#paperBlue)"/>
-
-    
     <polygon
         points="240,470 560,360 560,600 470,690 240,690"
         fill="#FFFFFF"/>
-
-    
     <polygon
         points="470,120 560,210 470,210"
         fill="url(#foldBlue)"/>
-
     <polygon
         points="470,600 560,600 470,690"
         fill="url(#foldBlue)"/>
-
-    
     <line fill="none" stroke="#163F74" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" x1="240" y1="220" x2="240" y2="440"/>
     <line fill="none" stroke="#163F74" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" x1="240" y1="500" x2="240" y2="690"/>
-
     <line fill="none" stroke="#163F74" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" x1="560" y1="360" x2="560" y2="600"/>
-
     <polyline
         fill="none" stroke="#163F74" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"
         points="240,690 470,690 560,600"/>
-
-    
     <g transform="translate(390 300)">
         <g stroke="#F2BE3B" stroke-width="3">
             <line x1="0" y1="-55" x2="0" y2="-82"/>
             <line x1="0" y1="55" x2="0" y2="82"/>
             <line x1="-55" y1="0" x2="-82" y2="0"/>
             <line x1="55" y1="0" x2="82" y2="0"/>
-
             <line x1="-39" y1="-39" x2="-58" y2="-58"/>
             <line x1="39" y1="-39" x2="58" y2="-58"/>
             <line x1="-39" y1="39" x2="-58" y2="58"/>
             <line x1="39" y1="39" x2="58" y2="58"/>
-
             <line x1="-18" y1="-52" x2="-26" y2="-76"/>
             <line x1="18" y1="-52" x2="26" y2="-76"/>
             <line x1="-18" y1="52" x2="-26" y2="76"/>
             <line x1="18" y1="52" x2="26" y2="76"/>
-
             <line x1="-52" y1="-18" x2="-76" y2="-26"/>
             <line x1="52" y1="-18" x2="76" y2="-26"/>
             <line x1="-52" y1="18" x2="-76" y2="26"/>
             <line x1="52" y1="18" x2="76" y2="26"/>
         </g>
-
         <circle
             cx="0"
             cy="0"
@@ -71,14 +59,22 @@
             stroke="#F2BE3B"
             stroke-width="8"/>
     </g>
-
-    
     <line fill="none" stroke="#163F74" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" x1="310" y1="515" x2="500" y2="515"/>
     <line fill="none" stroke="#163F74" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" x1="310" y1="565" x2="430" y2="565"/>
-
 </g>
-<text x="440" y="270" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="82" font-weight="700" fill="#FFFFFF">Contract <tspan fill="#F2BE3B">Simulator</tspan></text>
-<text x="443" y="345" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="38" fill="#D2E6F4">Cuánto te queda como contractor IT</text>
-<text x="443" y="393" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="38" fill="#D2E6F4">en Uruguay: Unipersonal vs SAS</text>
-<text x="443" y="455" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" fill="#8EC3EA">IRPF · BPS · FONASA · IRAE · Gratis y sin registro</text>
-</svg>
+<text x="168" y="154" font-size="34" font-weight="700" fill="#f4f2f3">Contract Simulator</text>
+<text x="70" y="280" font-size="72" font-weight="800" letter-spacing="-2" fill="#f4f2f3">¿Cuánto te queda</text>
+<text x="70" y="358" font-size="72" font-weight="800" letter-spacing="-2" fill="#8EC3EA">por mes?</text>
+<text x="72" y="424" font-size="30" fill="#b7b5bf">Para contractors IT en Uruguay:</text>
+<text x="72" y="464" font-size="30" fill="#b7b5bf">Unipersonal o SAS, gratis y sin registro</text>
+<text x="72" y="526" font-size="24" font-weight="600" fill="#F2BE3B">IRPF · BPS · FONASA · IRAE</text>
+<g id="recibo" transform="translate(750 74) rotate(2 230 246)">
+<path d="M0 0H406L460 54V492H0z" fill="#292c39"/>
+<g clip-path="url(#top)"><rect width="460" height="122" fill="url(#head)"/><g transform="translate(344 58) scale(.72)" opacity=".7"><g fill="#F2BE3B" stroke="#7A4A0C" stroke-width="2" stroke-linejoin="round"><path d="M-7-38 0-96 7-38z" transform="rotate(0)"/><path d="M-7-38C-13-50-1-56-6-68-9-77-2-84 2-92 3-83 8-77 5-68 1-56 13-50 7-38z" transform="rotate(22.5)"/><path d="M-7-38 0-96 7-38z" transform="rotate(45)"/><path d="M-7-38C-13-50-1-56-6-68-9-77-2-84 2-92 3-83 8-77 5-68 1-56 13-50 7-38z" transform="rotate(67.5)"/><path d="M-7-38 0-96 7-38z" transform="rotate(90)"/><path d="M-7-38C-13-50-1-56-6-68-9-77-2-84 2-92 3-83 8-77 5-68 1-56 13-50 7-38z" transform="rotate(112.5)"/><path d="M-7-38 0-96 7-38z" transform="rotate(135)"/><path d="M-7-38C-13-50-1-56-6-68-9-77-2-84 2-92 3-83 8-77 5-68 1-56 13-50 7-38z" transform="rotate(157.5)"/><path d="M-7-38 0-96 7-38z" transform="rotate(180)"/><path d="M-7-38C-13-50-1-56-6-68-9-77-2-84 2-92 3-83 8-77 5-68 1-56 13-50 7-38z" transform="rotate(202.5)"/><path d="M-7-38 0-96 7-38z" transform="rotate(225)"/><path d="M-7-38C-13-50-1-56-6-68-9-77-2-84 2-92 3-83 8-77 5-68 1-56 13-50 7-38z" transform="rotate(247.5)"/><path d="M-7-38 0-96 7-38z" transform="rotate(270)"/><path d="M-7-38C-13-50-1-56-6-68-9-77-2-84 2-92 3-83 8-77 5-68 1-56 13-50 7-38z" transform="rotate(292.5)"/><path d="M-7-38 0-96 7-38z" transform="rotate(315)"/><path d="M-7-38C-13-50-1-56-6-68-9-77-2-84 2-92 3-83 8-77 5-68 1-56 13-50 7-38z" transform="rotate(337.5)"/><circle r="39"/></g><g fill="none" stroke="#7A4A0C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-24-11Q-15-19-5-12L-4 8Q0 12 4 8L5-12Q15-19 24-11"/><path d="M-21-4Q-14-10-8-4-14 0-21-4zM21-4Q14-10 8-4 14 0 21-4z"/><path d="M-10 19Q-4 15 0 18 4 15 10 19 0 27-10 19zM-10 19H10"/></g><g fill="#7A4A0C"><circle cx="-14.5" cy="-4.5" r="2.4"/><circle cx="14.5" cy="-4.5" r="2.4"/></g></g></g>
+<path d="M406 0L460 54H406z" fill="url(#fold)"/>
+<text x="36" y="50" font-size="27" font-weight="700" fill="#fff">Tu recibo del mes</text><text x="36" y="78" font-size="18" fill="#fff">Unipersonal</text>
+<text x="36" y="168" font-size="21" font-weight="700" fill="#f4f2f3">Facturás</text><text x="424" y="168" font-size="21" font-weight="700" fill="#f4f2f3" text-anchor="end">US$ 3.000</text><path d="M36 183H424" stroke="#454a5c"/><text x="36" y="212" font-size="21" font-weight="500" fill="#f4f2f3">Jubilación (BPS)</text><text x="424" y="212" font-size="21" font-weight="500" fill="#f4f2f3" text-anchor="end">−US$ 111</text><path d="M36 227H424" stroke="#454a5c"/><text x="36" y="256" font-size="21" font-weight="500" fill="#f4f2f3">Salud (FONASA)</text><text x="424" y="256" font-size="21" font-weight="500" fill="#f4f2f3" text-anchor="end">−US$ 124</text><path d="M36 271H424" stroke="#454a5c"/><text x="36" y="300" font-size="21" font-weight="500" fill="#f4f2f3">IRPF</text><text x="424" y="300" font-size="21" font-weight="500" fill="#f4f2f3" text-anchor="end">−US$ 100</text><path d="M36 315H424" stroke="#454a5c"/>
+<path d="M36 338H424M36 462H424" stroke="#7f8397" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="230" y="370" font-size="20" font-weight="600" fill="#f4f2f3" text-anchor="middle">Te quedan</text>
+<text x="230" y="438" font-size="72" font-weight="800" letter-spacing="-2" fill="#8EC3EA" text-anchor="middle">US$ 2.665</text>
+</g></g></svg>
