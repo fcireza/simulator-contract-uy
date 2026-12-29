@@ -4,6 +4,7 @@ import App from '../App';
 
 const navbar = () => within(screen.getByRole('navigation'));
 const navLink = (name: string) => navbar().getByRole('link', { name });
+const footer = () => within(screen.getByRole('contentinfo'));
 const heading = () => screen.getByRole('heading', { level: 1 }).textContent;
 
 beforeEach(() => {
@@ -20,12 +21,12 @@ describe('routing', () => {
   it('navigates client-side on a plain left click', () => {
     render(<App />);
 
-    const notPrevented = fireEvent.click(navLink('Guía Contractor'));
+    const notPrevented = fireEvent.click(navLink('Guía'));
 
     expect(notPrevented).toBe(false);
     expect(window.location.pathname).toBe('/guia');
     expect(heading()).toBe('Guía del Contractor IT');
-    expect(navLink('Guía Contractor').getAttribute('aria-current')).toBe('page');
+    expect(navLink('Guía').getAttribute('aria-current')).toBe('page');
     expect(navLink('Simulador').hasAttribute('aria-current')).toBe(false);
     expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
     expect(document.title).toContain('Guía');
@@ -40,7 +41,7 @@ describe('routing', () => {
     (init) => {
       render(<App />);
 
-      const notPrevented = fireEvent.click(navLink('Acerca'), init);
+      const notPrevented = fireEvent.click(navLink('Guía'), init);
 
       expect(notPrevented).toBe(true);
       expect(window.location.pathname).toBe('/');
@@ -50,7 +51,7 @@ describe('routing', () => {
 
   it('follows Back and Forward', async () => {
     render(<App />);
-    fireEvent.click(navLink('Acerca'));
+    fireEvent.click(footer().getByRole('link', { name: 'Acerca' }));
 
     act(() => window.history.back());
     await waitFor(() => expect(heading()).toBe('Simulador de Ingresos'));
@@ -79,45 +80,25 @@ describe('routing', () => {
 
   it('links the logo and the footer to real URLs', () => {
     render(<App />);
-    const footer = within(screen.getByRole('contentinfo'));
+    const header = within(screen.getByRole('banner'));
 
-    expect(footer.getByRole('link', { name: 'Guía Contractor' }).getAttribute('href')).toBe('/guia');
-    expect(footer.getByRole('link', { name: 'Acerca' }).getAttribute('href')).toBe('/acerca');
-    expect(footer.getByRole('link', { name: /Contract Simulator/ }).getAttribute('href')).toBe('/');
-    expect(footer.getByRole('link', { name: 'GitHub' }).getAttribute('href')).toBe(
-      'https://github.com/fcireza/simulator-contract-uy',
-    );
-  });
-
-  it('opens the guide from the results info dialog', () => {
-    const { container } = render(<App />);
-    fireEvent.change(container.querySelector('form input[type="text"]')!, { target: { value: '5000' } });
-    fireEvent.submit(container.querySelector('form')!);
-    const guideButtons = () => screen.getAllByRole('button', { name: /Ver guía completa/ });
-    fireEvent.click(guideButtons()[0]);
-
-    // The dialog adds a second button with the same text.
-    fireEvent.click(guideButtons()[1]);
-
-    expect(window.location.pathname).toBe('/guia');
-    expect(heading()).toBe('Guía del Contractor IT');
+    expect(header.getByRole('link', { name: /Contract Simulator/ }).getAttribute('href')).toBe('/');
+    expect(footer().getByRole('link', { name: 'Acerca' }).getAttribute('href')).toBe('/acerca');
   });
 });
 
 describe('accessibility', () => {
-  it('reports the state of the dark mode and menu toggles', () => {
-    render(<App />);
-    const dark = navbar().getByRole('button', { name: 'Modo oscuro' });
-    const menu = navbar().getByRole('button', { name: 'Menú' });
+  it('switches mode with a button named after the mode it goes to', () => {
+    const { container } = render(<App />);
+    const root = container.firstElementChild!;
+    const toLight = screen.getByRole('button', { name: 'Cambiar a modo claro' });
+    expect(root.classList.contains('dark')).toBe(true);
 
-    expect(dark.getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(dark);
-    expect(dark.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(toLight);
 
-    expect(menu.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(menu);
-    expect(menu.getAttribute('aria-expanded')).toBe('true');
-    expect(document.getElementById(menu.getAttribute('aria-controls')!)).not.toBeNull();
+    expect(root.classList.contains('dark')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar a modo oscuro' }));
+    expect(root.classList.contains('dark')).toBe(true);
   });
 
   it('toggles a guide section without unmounting its content', () => {

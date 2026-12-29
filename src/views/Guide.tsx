@@ -10,8 +10,6 @@ import {
   incomeExamplesNote,
   importantConsiderations,
 } from '../data/guideData';
-import StructureComparisonTable from '../components/simulator/StructureComparisonTable';
-import { useDarkModeContext } from '../hooks/DarkModeContext';
 
 // ============================================
 // Inline SVG Icons (replacing emoji)
@@ -176,18 +174,15 @@ const categories: CategoryDef[] = [
 // Structure section renderers (7 dimensions)
 // ============================================
 
-function renderDimensions(
-  dims: {
-    tributacion: string;
-    costos: string;
-    salud: string;
-    jubilacion: string;
-    riesgo: string;
-    escalabilidad: string;
-    optimizacionFiscal: string;
-  },
-  darkMode: boolean,
-) {
+function renderDimensions(dims: {
+  tributacion: string;
+  costos: string;
+  salud: string;
+  jubilacion: string;
+  riesgo: string;
+  escalabilidad: string;
+  optimizacionFiscal: string;
+}) {
   const items = [
     {
       label: 'Tributación',
@@ -287,25 +282,23 @@ function renderDimensions(
   return (
     <div className="space-y-4">
       {items.map((item) => (
-        <div key={item.label} className={`p-3 rounded-lg ${darkMode ? 'bg-gray-700/30' : 'bg-gray-50'}`}>
-          <h4
-            className={`font-semibold text-sm mb-1 flex items-center gap-1.5 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}
-          >
-            <span className="text-accent">{item.icon}</span>
+        <div key={item.label} className="rounded-xl bg-raised p-3">
+          <h4 className="mb-1 flex items-center gap-1.5 font-round text-sm font-semibold text-ink">
+            <span className="text-key">{item.icon}</span>
             <span>{item.label}</span>
           </h4>
-          <p className={`text-sm leading-relaxed ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{item.value}</p>
+          <p className="text-sm leading-relaxed">{item.value}</p>
         </div>
       ))}
     </div>
   );
 }
 
-function renderProsCons(pros: string[], cons: string[], darkMode: boolean) {
+function renderProsCons(pros: string[], cons: string[]) {
   return (
     <div className="grid sm:grid-cols-2 gap-4 mt-4">
       <div>
-        <h4 className={`font-semibold text-sm mb-2 flex items-center gap-1.5 text-green-700 dark:text-green-400`}>
+        <h4 className="mb-2 flex items-center gap-1.5 font-round text-sm font-semibold text-up">
           <svg aria-hidden="true" className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
@@ -318,15 +311,15 @@ function renderProsCons(pros: string[], cons: string[], darkMode: boolean) {
         </h4>
         <ul className="space-y-1">
           {pros.map((pro, i) => (
-            <li key={i} className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'} flex items-start gap-1`}>
-              <span className="text-green-500 mt-0.5 shrink-0">•</span>
+            <li key={i} className="flex items-start gap-1 text-sm">
+              <span className="text-up mt-0.5 shrink-0">•</span>
               <span>{pro}</span>
             </li>
           ))}
         </ul>
       </div>
       <div>
-        <h4 className={`font-semibold text-sm mb-2 flex items-center gap-1.5 text-red-700 dark:text-red-300`}>
+        <h4 className="mb-2 flex items-center gap-1.5 font-round text-sm font-semibold text-down">
           <svg aria-hidden="true" className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
@@ -339,8 +332,8 @@ function renderProsCons(pros: string[], cons: string[], darkMode: boolean) {
         </h4>
         <ul className="space-y-1">
           {cons.map((con, i) => (
-            <li key={i} className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'} flex items-start gap-1`}>
-              <span className="text-red-400 mt-0.5 shrink-0">•</span>
+            <li key={i} className="flex items-start gap-1 text-sm">
+              <span className="text-down mt-0.5 shrink-0">•</span>
               <span>{con}</span>
             </li>
           ))}
@@ -350,32 +343,59 @@ function renderProsCons(pros: string[], cons: string[], darkMode: boolean) {
   );
 }
 
+const cardClass = 'rounded-2xl border border-line bg-surface';
+const toggleClass = 'flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 px-6 py-4 text-left';
+const sectionTitle = 'font-round text-lg font-semibold text-ink';
+const chevronClass = 'h-5 w-5 shrink-0 transform transition-transform motion-reduce:transition-none';
+const sourceClass = 'border-t border-line pt-3 text-xs';
+
+function DataTable({ label, headers, rows }: { label: string; headers: string[]; rows: string[][] }) {
+  return (
+    <div className="overflow-x-auto" role="region" aria-label={label} tabIndex={0}>
+      <table className="w-full border-collapse text-sm">
+        <thead>
+          <tr className="bg-raised">
+            {headers.map((header) => (
+              <th key={header} className="border-b border-line px-4 py-3 text-left font-semibold text-ink">
+                {header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row[0]}>
+              {row.map((value, column) => (
+                <td key={headers[column]} className="border-b border-line px-4 py-3">
+                  {value}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 // ============================================
 // Main Guide Component
 // ============================================
 
 export default function Guide() {
-  const { darkMode } = useDarkModeContext();
   const [expandedSection, setExpandedSection] = useState<string | null>('intro-card');
 
   const handleToggleSection = useCallback((id: string) => {
     setExpandedSection((prev) => (prev === id ? null : id));
   }, []);
 
-  const headingClass = darkMode ? 'text-white' : 'text-gray-900';
-  const textClass = darkMode ? 'text-gray-300' : 'text-gray-600';
-  const cardClass = darkMode
-    ? 'bg-gray-800/50 border-gray-700 hover:bg-gray-800'
-    : 'bg-white border-gray-200 hover:bg-gray-50';
-
   return (
-    <div className={`max-w-5xl mx-auto ${textClass}`}>
+    <div className="mx-auto max-w-4xl pt-6 text-muted">
       {/* Header */}
       <div className="text-center mb-10">
-        <h1 className={`text-4xl font-bold mb-4 ${headingClass}`}>Guía del Contractor IT</h1>
+        <h1 className="mb-4 font-round text-3xl font-bold text-ink sm:text-4xl">Guía del Contractor IT</h1>
         <p className="text-lg max-w-2xl mx-auto">
-          Todo lo que necesitás saber sobre{' '}
-          <span className="text-primary-700 dark:text-primary-300 font-semibold">impuestos y regímenes</span> para
+          Todo lo que necesitás saber sobre <span className="font-semibold text-key">impuestos y regímenes</span> para
           trabajar como independiente en Uruguay.
         </p>
         <p className="text-sm mt-2">Clickeá en cada sección para expandir</p>
@@ -385,31 +405,31 @@ export default function Guide() {
       <div className="space-y-8">
         {categories.map((category) => (
           <div key={category.id} className="mb-8">
-            <h2 className={`text-2xl font-bold mb-4 ${headingClass} flex items-center gap-2`}>
-              <span className="text-accent">{category.icon}</span>
+            <h2 className="mb-4 flex items-center gap-2 font-round text-2xl font-bold text-ink">
+              <span className="text-key">{category.icon}</span>
               <span>{category.title}</span>
             </h2>
 
             <div className="space-y-3">
               {/* Intro Card (special rendering) */}
               {category.id === 'intro' && (
-                <div className={`rounded-xl border transition-all duration-200 ${cardClass}`}>
+                <div className={cardClass}>
                   <button
                     type="button"
                     aria-expanded={expandedSection === 'intro-card'}
                     aria-controls="guide-intro-card"
                     onClick={() => handleToggleSection('intro-card')}
-                    className="w-full text-left px-6 py-4 flex items-center justify-between"
+                    className={toggleClass}
                   >
                     <div className="flex items-center gap-4">
-                      <div className="text-accent">
+                      <div className="text-key">
                         <IconUser />
                       </div>
-                      <span className={`font-semibold text-lg ${headingClass}`}>¿Qué es un Contractor IT?</span>
+                      <span className={sectionTitle}>¿Qué es un Contractor IT?</span>
                     </div>
                     <svg
                       aria-hidden="true"
-                      className={`w-5 h-5 transform transition-transform ${expandedSection === 'intro-card' ? 'rotate-180' : ''}`}
+                      className={`${chevronClass} ${expandedSection === 'intro-card' ? 'rotate-180' : ''}`}
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -420,11 +440,7 @@ export default function Guide() {
 
                   <div id="guide-intro-card" hidden={expandedSection !== 'intro-card'} className="px-6 pb-5 pt-0">
                     <p className="leading-relaxed mb-4 whitespace-pre-line">{guideIntroContent}</p>
-                    <p
-                      className={`text-xs border-t pt-3 ${darkMode ? 'text-gray-300 border-gray-700' : 'text-gray-600 border-gray-200'}`}
-                    >
-                      Fuente: {guideIntroSource}
-                    </p>
+                    <p className={sourceClass}>Fuente: {guideIntroSource}</p>
                   </div>
                 </div>
               )}
@@ -432,19 +448,16 @@ export default function Guide() {
               {/* Structure Detail Sections (3 deep sections) */}
               {category.id === 'regimenes' &&
                 structureDataList.map((sd) => (
-                  <div
-                    key={`structure-${sd.regime}`}
-                    className={`rounded-xl border transition-all duration-200 ${cardClass}`}
-                  >
+                  <div key={`structure-${sd.regime}`} className={cardClass}>
                     <button
                       type="button"
                       aria-expanded={expandedSection === `structure-${sd.regime}`}
                       aria-controls={`guide-structure-${sd.regime}`}
                       onClick={() => handleToggleSection(`structure-${sd.regime}`)}
-                      className="w-full text-left px-6 py-4 flex items-center justify-between"
+                      className={toggleClass}
                     >
                       <div className="flex items-center gap-4">
-                        <div className="text-accent">
+                        <div className="text-key">
                           {sd.regime === 'unipersonal' ? (
                             <IconUser />
                           ) : sd.regime === 'sas-con-caja' ? (
@@ -453,11 +466,11 @@ export default function Guide() {
                             <IconBps />
                           )}
                         </div>
-                        <span className={`font-semibold text-lg ${headingClass}`}>{sd.name}</span>
+                        <span className={sectionTitle}>{sd.name}</span>
                       </div>
                       <svg
                         aria-hidden="true"
-                        className={`w-5 h-5 transform transition-transform ${expandedSection === `structure-${sd.regime}` ? 'rotate-180' : ''}`}
+                        className={`${chevronClass} ${expandedSection === `structure-${sd.regime}` ? 'rotate-180' : ''}`}
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -471,68 +484,37 @@ export default function Guide() {
                       hidden={expandedSection !== `structure-${sd.regime}`}
                       className="px-6 pb-5 pt-0 space-y-4"
                     >
-                      <p className={`text-sm leading-relaxed ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                        {sd.description}
-                      </p>
+                      <p className="text-sm leading-relaxed">{sd.description}</p>
 
                       {/* 7 Dimensions */}
-                      {renderDimensions(sd.dimensions, darkMode)}
+                      {renderDimensions(sd.dimensions)}
 
                       {/* Pros / Cons */}
-                      {renderProsCons(sd.pros, sd.cons, darkMode)}
+                      {renderProsCons(sd.pros, sd.cons)}
                     </div>
                   </div>
                 ))}
 
               {/* Comparison Table */}
               {category.id === 'comparativa' && (
-                <div
-                  className={`rounded-xl border ${darkMode ? 'bg-gray-800/50 border-gray-700' : 'bg-white border-gray-200'} p-6`}
-                >
-                  <StructureComparisonTable
-                    rows={comparisonTableRows}
-                    columns={comparisonColumns}
-                    darkMode={darkMode}
+                <div className={`${cardClass} p-6`}>
+                  <DataTable
+                    label="Tabla comparativa"
+                    headers={['Dimensión', ...comparisonColumns.map((column) => column.label)]}
+                    rows={comparisonTableRows.map((row) => [row.label, ...row.values])}
                   />
                 </div>
               )}
 
               {/* Recommendations */}
               {category.id === 'recomendaciones' && (
-                <div
-                  className={`rounded-xl border p-6 ${darkMode ? 'bg-gray-800/50 border-gray-700' : 'bg-white border-gray-200'}`}
-                >
-                  <p className="text-sm mb-4">{incomeExamplesNote}</p>
-                  <div className="overflow-x-auto" role="region" aria-label="Ejemplos por ingreso" tabIndex={0}>
-                    <table className="w-full text-sm border-collapse">
-                      <thead>
-                        <tr className={darkMode ? 'bg-gray-700' : 'bg-gray-100'}>
-                          {['Facturación', ...comparisonColumns.map((column) => column.label)].map((label) => (
-                            <th
-                              key={label}
-                              className={`text-left px-4 py-2 font-semibold border-b ${darkMode ? 'border-gray-600 text-gray-200' : 'border-gray-200 text-gray-800'}`}
-                            >
-                              {label}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {incomeRules.map(({ incomeRange, nets }) => (
-                          <tr key={incomeRange}>
-                            {[incomeRange, ...nets].map((value, column) => (
-                              <td
-                                key={comparisonColumns[column - 1]?.label ?? 'income'}
-                                className={`px-4 py-3 border-b ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}
-                              >
-                                {value}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                <div className={`${cardClass} p-6`}>
+                  <p className="mb-4 text-sm">{incomeExamplesNote}</p>
+                  <DataTable
+                    label="Ejemplos por ingreso"
+                    headers={['Facturación', ...comparisonColumns.map((column) => column.label)]}
+                    rows={incomeRules.map(({ incomeRange, nets }) => [incomeRange, ...nets])}
+                  />
                 </div>
               )}
 
@@ -540,17 +522,12 @@ export default function Guide() {
               {category.id === 'consideraciones' && (
                 <div className="space-y-4">
                   {importantConsiderations.map((caveat) => (
-                    <div
-                      key={caveat.id}
-                      className={`rounded-xl border-l-4 border-yellow-500 p-6 ${darkMode ? 'bg-yellow-900/20 border-gray-700' : 'bg-yellow-50 border-gray-200'}`}
-                    >
-                      <h3 className={`font-bold text-sm mb-2 flex items-center gap-2 ${headingClass}`}>
+                    <div key={caveat.id} className="rounded-2xl border-l-4 border-key bg-surface p-6">
+                      <h3 className="mb-2 flex items-center gap-2 font-round text-sm font-bold text-ink">
                         <IconWarning />
                         {caveat.title}
                       </h3>
-                      <p className={`text-sm leading-relaxed ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                        {caveat.content}
-                      </p>
+                      <p className="text-sm leading-relaxed">{caveat.content}</p>
                     </div>
                   ))}
                 </div>
@@ -565,23 +542,23 @@ export default function Guide() {
                 guideSections
                   .filter((s) => category.sectionIds.includes(s.id))
                   .map((section) => (
-                    <div key={section.id} className={`rounded-xl border transition-all duration-200 ${cardClass}`}>
+                    <div key={section.id} className={cardClass}>
                       <button
                         type="button"
                         aria-expanded={expandedSection === section.id}
                         aria-controls={`guide-${section.id}`}
                         onClick={() => handleToggleSection(section.id)}
-                        className="w-full text-left px-6 py-4 flex items-center justify-between"
+                        className={toggleClass}
                       >
                         <div className="flex items-center gap-4">
-                          <div className="text-accent">
+                          <div className="text-key">
                             <IconChart />
                           </div>
-                          <span className={`font-semibold text-lg ${headingClass}`}>{section.title}</span>
+                          <span className={sectionTitle}>{section.title}</span>
                         </div>
                         <svg
                           aria-hidden="true"
-                          className={`w-5 h-5 transform transition-transform ${expandedSection === section.id ? 'rotate-180' : ''}`}
+                          className={`${chevronClass} ${expandedSection === section.id ? 'rotate-180' : ''}`}
                           fill="none"
                           stroke="currentColor"
                           viewBox="0 0 24 24"
@@ -596,11 +573,7 @@ export default function Guide() {
                         className="px-6 pb-5 pt-0"
                       >
                         <p className="leading-relaxed mb-4 whitespace-pre-line">{section.content}</p>
-                        <p
-                          className={`text-xs border-t pt-3 ${darkMode ? 'text-gray-300 border-gray-700' : 'text-gray-600 border-gray-200'}`}
-                        >
-                          Fuente: {section.source}
-                        </p>
+                        <p className={sourceClass}>Fuente: {section.source}</p>
                       </div>
                     </div>
                   ))}
@@ -610,10 +583,8 @@ export default function Guide() {
       </div>
 
       {/* Disclaimer */}
-      <div
-        className={`mt-10 p-6 rounded-xl border-l-4 border-yellow-500 ${darkMode ? 'bg-yellow-900/20' : 'bg-yellow-50'}`}
-      >
-        <h3 className={`font-semibold mb-2 flex items-center gap-2 ${headingClass}`}>
+      <div className="mt-10 rounded-2xl border-l-4 border-key bg-surface p-6">
+        <h3 className="mb-2 flex items-center gap-2 font-round font-semibold text-ink">
           <IconWarning />
           Nota Importante
         </h3>

@@ -26,19 +26,19 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center p-8">
+        <div className="dark min-h-screen bg-canvas text-ink flex items-center justify-center p-8">
           <div className="max-w-md text-center space-y-4">
-            <h1 className="text-4xl font-bold text-red-400">Algo salió mal</h1>
-            <p className="text-gray-300">Se produjo un error inesperado. Recargá la página o intentá de nuevo.</p>
+            <h1 className="font-round text-4xl font-bold text-down">Algo salió mal</h1>
+            <p className="text-muted">Se produjo un error inesperado. Recargá la página o intentá de nuevo.</p>
             {this.state.error && (
-              <pre className="text-xs text-left bg-gray-800 rounded-lg p-4 overflow-auto max-h-32 text-red-300">
+              <pre className="text-xs text-left bg-surface rounded-2xl p-4 overflow-auto max-h-32 text-down">
                 {this.state.error.message}
               </pre>
             )}
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="bg-primary-600 hover:bg-primary-700 text-white px-6 py-2 rounded-lg font-medium transition-colors"
+              className="min-h-11 cursor-pointer rounded-full bg-key px-6 font-round font-semibold text-on-key"
             >
               Recargar página
             </button>

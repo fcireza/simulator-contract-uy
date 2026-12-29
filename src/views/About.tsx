@@ -1,4 +1,3 @@
-import { useDarkModeContext } from '../hooks/DarkModeContext';
 import { IRPF_BRACKETS, SOLIDARITY_FUND, TAX_YEAR } from '../data/taxParameters';
 import { formatPercent } from '../utils/format';
 
@@ -118,30 +117,23 @@ const features = [
 ];
 
 export default function About() {
-  const { darkMode } = useDarkModeContext();
-  const cardClass = darkMode ? 'bg-gray-800/50 border-gray-700' : 'bg-white border-gray-200';
-  const textClass = darkMode ? 'text-gray-300' : 'text-gray-600';
-  const headingClass = darkMode ? 'text-white' : 'text-gray-900';
-  const accentClass = 'text-accent';
-
   return (
-    <div className={`max-w-5xl mx-auto ${textClass}`}>
+    <div className="mx-auto max-w-4xl pt-6 text-muted">
       {/* Header */}
       <div className="text-center mb-12">
-        <h1 className={`text-4xl font-bold mb-4 ${headingClass}`}>Acerca del Simulador</h1>
+        <h1 className="mb-4 font-round text-3xl font-bold text-ink sm:text-4xl">Acerca del Simulador</h1>
         <p className="text-lg max-w-2xl mx-auto">
-          Una herramienta gratuita para{' '}
-          <span className={`font-semibold ${accentClass}`}>contractors IT en Uruguay</span> que ayuda a calcular el
-          ingreso neto después de impuestos.
+          Una herramienta gratuita para <span className="font-semibold text-key">contractors IT en Uruguay</span> que
+          ayuda a calcular el ingreso neto después de impuestos.
         </p>
       </div>
 
       {/* Mission Section - Moved to first place */}
-      <div className={`p-8 rounded-xl ${cardClass} mb-8`}>
-        <h2 className={`text-xl font-bold mb-4 ${headingClass}`}>
+      <div className="mb-8 rounded-2xl border border-line bg-surface p-6 sm:p-8">
+        <h2 className="mb-4 font-round text-xl font-bold text-ink">
           <svg
             aria-hidden="true"
-            className="w-6 h-6 inline mr-2 text-accent"
+            className="w-6 h-6 inline mr-2 text-key"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -176,23 +168,20 @@ export default function About() {
       {/* Features Grid */}
       <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
         {features.map((feature) => (
-          <div
-            key={feature.title}
-            className={`p-5 rounded-xl border ${cardClass} transition-all hover:scale-[1.02] duration-200`}
-          >
-            <div className={`mb-3 ${accentClass}`}>{feature.icon}</div>
-            <h2 className={`text-base font-semibold mb-2 ${headingClass}`}>{feature.title}</h2>
+          <div key={feature.title} className="rounded-2xl border border-line bg-surface p-5">
+            <div className="mb-3 text-key">{feature.icon}</div>
+            <h2 className="mb-2 font-round text-base font-semibold text-ink">{feature.title}</h2>
             <p className="text-sm">{feature.description}</p>
           </div>
         ))}
       </div>
 
       {/* Disclaimer */}
-      <div className={`p-6 rounded-xl border-l-4 border-yellow-500 ${darkMode ? 'bg-yellow-900/20' : 'bg-yellow-50'}`}>
-        <h2 className={`font-semibold mb-2 ${headingClass}`}>
+      <div className="rounded-2xl border-l-4 border-key bg-surface p-6">
+        <h2 className="mb-2 font-round font-semibold text-ink">
           <svg
             aria-hidden="true"
-            className="w-6 h-6 inline mr-2 text-yellow-500"
+            className="w-6 h-6 inline mr-2 text-key"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -214,8 +203,6 @@ export default function About() {
           Para decisiones fiscales importantes, <span className="font-medium">consultá siempre con un contador</span>.
         </p>
       </div>
-      <br />
-      <hr />
     </div>
   );
 }

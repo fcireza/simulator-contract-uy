@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { screen } from '@testing-library/react';
-import { calculate, renderApp, setupBrowser, teardownBrowser, text } from './helpers';
+import { renderApp, setupBrowser, teardownBrowser, text } from './helpers';
 import {
   guideSections,
   importantConsiderations,
@@ -47,15 +46,12 @@ describe('texts match S2-S9', () => {
     for (const pattern of WRONG) expect(text()).not.toMatch(pattern);
   });
 
-  it('the guide dialog has no wrong claim and states the monthly child deduction', async () => {
-    const { user } = await renderApp();
-    await calculate(user);
-    await user.click(screen.getByRole('button', { name: 'Ver guía completa de impuestos →' }));
-    const dialog = screen.getByRole('dialog').textContent!;
+  it('the guide states the monthly child deduction and the FRL', async () => {
+    window.history.replaceState(null, '', '/guia');
+    await renderApp();
 
-    for (const pattern of WRONG) expect(dialog).not.toMatch(pattern);
-    expect(dialog).toContain('$11.440 por mes');
-    expect(dialog).toContain('22,5% + 0,1% FRL');
+    expect(text()).toContain('$11.440 por mes');
+    expect(text()).toContain('22,5% + 0,1% FRL');
   });
 
   it('quotes the examples the engine gives', () => {
