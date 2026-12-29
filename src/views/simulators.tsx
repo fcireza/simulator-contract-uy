@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import CasePhrase from '../components/simulator/CasePhrase';
 import OtherPaths from '../components/simulator/OtherPaths';
+import RegimeSummary from '../components/simulator/RegimeSummary';
 import Receipt from '../components/simulator/Receipt';
 import { LEAD_LABEL, simulate } from '../components/simulator/simulate';
 import { useHydrating } from '../hooks/useHydrating';
@@ -89,6 +90,8 @@ export default function Simulators() {
           onApply={showReceipt}
         />
       )}
+
+      <RegimeSummary />
 
       <p role="status" className="sr-only">
         {announced}

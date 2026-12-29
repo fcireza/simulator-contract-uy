@@ -80,6 +80,22 @@ describe('routing', () => {
     expect(navLink('Simulador').getAttribute('aria-current')).toBe('page');
   });
 
+  it('keeps a link without hash as a plain path, also from a hash URL', () => {
+    window.history.replaceState(null, '', '/guia#irpf');
+    Element.prototype.scrollIntoView = vi.fn();
+    render(<App />);
+    const length = window.history.length;
+
+    expect(navLink('Guía').getAttribute('href')).toBe('/guia');
+    fireEvent.click(navLink('Guía'));
+
+    expect(window.history.length).toBe(length);
+    expect(window.location.hash).toBe('#irpf');
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
+    fireEvent.click(navLink('Simulador'));
+    expect(window.location.pathname + window.location.hash).toBe('/');
+  });
+
   it('links the logo and the footer to real URLs', () => {
     render(<App />);
     const header = within(screen.getByRole('banner'));
