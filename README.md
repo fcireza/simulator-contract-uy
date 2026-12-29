@@ -63,7 +63,7 @@ Hecho con React 19, TypeScript, Vite, Tailwind CSS 4 y Vitest.
 El link sale de la variable de entorno `VITE_DONATION_URL`, que Vite lee al compilar. Sin ella, el botón no aparece. Para verlo en local:
 
 ```bash
-VITE_DONATION_URL=https://link.mercadopago.com.uy/donafcdev npm run dev
+VITE_DONATION_URL=https://example.com/donar npm run dev
 ```
 
 ### Actualizar los valores del año
@@ -92,7 +92,7 @@ Si encontrás un error de cálculo, [avisá con esta plantilla](https://github.c
 
 ## Apoyar el proyecto
 
-Si te sirvió, podés [invitarme un café](https://link.mercadopago.com.uy/donafcdev) o darle una estrella al repo.
+Si te sirvió, podés darle una estrella al repo.
 
 ## Licencia
 
