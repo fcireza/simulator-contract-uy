@@ -3,6 +3,7 @@ import CasePhrase from '../components/simulator/CasePhrase';
 import OtherPaths from '../components/simulator/OtherPaths';
 import Receipt from '../components/simulator/Receipt';
 import { LEAD_LABEL, simulate } from '../components/simulator/simulate';
+import { useHydrating } from '../hooks/useHydrating';
 import { buildRequest, useSimulationForm, type Mode } from '../hooks/useSimulationForm';
 import { TAX_YEAR } from '../data/taxParameters';
 import { formatMoney } from '../utils/format';
@@ -24,7 +25,7 @@ export default function Simulators() {
   const [mode, setMode] = useState<Mode>('normal');
   const receiptRef = useRef<HTMLElement>(null);
 
-  const currentYear = new Date().getFullYear();
+  const currentYear = useHydrating() ? TAX_YEAR : new Date().getFullYear();
   const request = buildRequest(form, mode, currentYear);
   const simulation = simulate(request, mode);
   const currency = form.currency.value;

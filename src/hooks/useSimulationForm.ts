@@ -250,6 +250,8 @@ export function buildRequest(form: SimulationForm, mode: Mode, currentYear: numb
       family,
       iraeExemption: isSas ? form.iraeExemption.value : undefined,
       bpc,
+      // Not left to the engine's clock: the hydration render must calculate as the server did
+      year: currentYear,
       bpsCategoryBfc: form.bpsCategory.value,
       cajaCategory: form.cajaCategory.value,
       hasOtherFonasaCoverage: form.otherFonasa.value,
