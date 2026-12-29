@@ -48,7 +48,7 @@ export default function Footer() {
           {donationUrl && (
             <li>
               <a href={donationUrl} {...external} className={`${button} border-accent bg-accent text-primary-900`}>
-                Invitame un café{newTab}
+                Colaborá{newTab}
               </a>
             </li>
           )}

@@ -1,3 +1,4 @@
+import { useId, useState } from 'react';
 import { simulate } from './simulate';
 import {
   buildRequest,
@@ -57,6 +58,10 @@ function listPaths(form: SimulationForm, mode: Mode) {
   ];
 }
 
+/** On phones only: the first card and half of the second one, fading out */
+const COLLAPSED =
+  'max-sm:[&>li:nth-child(n+3)]:hidden max-sm:[&>li:nth-child(2)]:max-h-12 max-sm:[&>li:nth-child(2)]:overflow-clip max-sm:[&>li:nth-child(2)]:mask-b-from-20%';
+
 interface OtherPathsProps {
   form: SimulationForm;
   mode: Mode;
@@ -68,6 +73,8 @@ interface OtherPathsProps {
 }
 
 export default function OtherPaths({ form, mode, currentYear, currency, rate, leadUyu, onApply }: OtherPathsProps) {
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
   const shown = (uyu: number) => Math.round(currency === 'USD' ? uyu / rate : uyu);
 
   return (
@@ -75,7 +82,10 @@ export default function OtherPaths({ form, mode, currentYear, currency, rate, le
       <h2 id="other-paths-title" className="mb-4 font-round text-2xl font-bold">
         Probá otros caminos
       </h2>
-      <ul className="grid gap-3 text-left sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
+      <ul
+        id={listId}
+        className={`grid gap-3 text-left sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] ${expanded ? '' : COLLAPSED}`}
+      >
         {listPaths(form, mode).map(({ question, preview, apply }) => {
           const other = simulate(buildRequest(preview, mode, currentYear), mode);
           if (!other) return null;
@@ -95,7 +105,9 @@ export default function OtherPaths({ form, mode, currentYear, currency, rate, le
                 className="grid size-full min-h-11 cursor-pointer grid-cols-[1fr_auto] content-start items-baseline gap-1 rounded-3xl border-2 border-line px-5 py-4 text-left transition hover:border-key focus-visible:outline-3 focus-visible:outline-ink motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none sm:grid-cols-1"
               >
                 <span>{question}</span>
-                <b className="font-round text-xl tabular-nums sm:text-2xl">{formatMoney(lead, currency)}</b>
+                <b className="text-right font-round text-xl tabular-nums sm:text-left sm:text-2xl">
+                  {formatMoney(lead, currency)}
+                </b>
                 <small
                   className={`col-start-2 text-right text-[15px] sm:col-start-1 sm:text-left ${better ? 'text-up' : 'text-down'}`}
                 >
@@ -108,6 +120,15 @@ export default function OtherPaths({ form, mode, currentYear, currency, rate, le
           );
         })}
       </ul>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={listId}
+        onClick={() => setExpanded(!expanded)}
+        className="mt-3 min-h-11 cursor-pointer rounded-full border-2 border-edge px-6 font-round font-semibold hover:border-key focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink sm:hidden"
+      >
+        {expanded ? 'Ver menos' : 'Ver más'}
+      </button>
       <p className="mx-auto mt-7 max-w-[62ch] text-[15px] text-balance text-muted">
         Es una estimación con valores de {TAX_YEAR}. Las cifras de SAS y Caja son aproximadas y la categoría de BPS
         arranca en la mínima: confirmalo con un contador.
