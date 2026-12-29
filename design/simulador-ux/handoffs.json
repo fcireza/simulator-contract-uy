@@ -3,10 +3,10 @@
   "chosen": "08-frase-y-recibo.html",
   "handoffs": {
     "08-frase-y-recibo.html": {
-      "status": "sent",
+      "status": "in_progress",
       "queued": false,
       "sentAt": "2026-12-29T12:54:14.324Z",
-      "startedAt": null,
+      "startedAt": "2026-12-29T12:55:16.431Z",
       "implementedAt": null,
       "feature": "odd/tasks/audit-corrections.md"
     }

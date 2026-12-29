@@ -14,16 +14,16 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/fcireza/simulator-contract-uy?style=flat-square" alt="Licencia MIT"></a>
 </p>
 
-<p align="center"><img src="doc/images/simulador.png" alt="El simulador con el resultado de una unipersonal: neto mensual y detalle de aportes e impuestos" width="760"></p>
+<p align="center"><img src="doc/images/simulador.png" alt="El simulador: una frase para completar con tu caso y un recibo con cada aporte, los impuestos y lo que te queda" width="760"></p>
 
 > Los resultados son estimaciones y no reemplazan a un contador. Mirá las [limitaciones](#limitaciones).
 
 ## Cómo se usa
 
-1. **Elegí el modo:** de lo que facturás a lo que te queda, o al revés.
-2. **Completá tus datos:** ingreso, régimen, familia y gastos. La cotización del dólar se carga sola y la podés editar.
-3. **Tocá Calcular:** ves el neto y cada aporte e impuesto por separado.
-4. **Compará** los tres regímenes con el mismo ingreso.
+1. **Completá la frase:** "Facturo US$ 3.000 por mes con una unipersonal…". Tocá lo resaltado para cambiarlo. Con "Quiero cobrar" calcula cuánto tenés que facturar.
+2. **Mirá tu recibo:** se actualiza mientras escribís, con cada aporte e impuesto por separado y lo que te queda. La cotización del dólar se carga sola y la podés cambiar.
+3. **Sumá más detalles** si los necesitás: clientes, gastos, familia, categoría de BPS o Caja y título.
+4. **Probá otros caminos:** otro régimen, un 20% más, un hijo más o un contador, con la diferencia a la vista.
 
 El detalle está en el [manual de usuario](doc/02-manual-usuario.md).
 

@@ -18,10 +18,10 @@ The tax engine (`src/utils/taxCalculator.ts`, `src/data/`) does not change. Slic
 
 ## Tasks
 
-- [x] T0 Tokens and `SunOfMay`. S1. Inline.
-- [ ] T1 Shell: header, footer, guide, about. S1-S4, S10. Worker, parallel with T2.
-- [ ] T2 Simulator. S1, S5-S10, and `doc/02-manual-usuario.md`. Worker, parallel with T1.
-- [ ] T3 README, screenshot, social preview and Open Graph image. Inline, after T1 and T2.
+- [x] T0 Tokens and `SunOfMay`. S1. Inline. Commit: e27643d
+- [x] T1 Shell: header, footer, guide, about. S1-S4, S10. Worker, parallel with T2. Commit: 977a50f
+- [x] T2 Simulator. S1, S5-S10, and `doc/02-manual-usuario.md`. Worker, parallel with T1. Commit: 81e1966
+- [x] T3 README, screenshot, social preview and Open Graph image. Inline, after T1 and T2. Commit: 6f61287 and the docs commit
 - [ ] T4 Full checks, browser check, review and push. Inline.
 
 ## Log
@@ -29,3 +29,4 @@ The tax engine (`src/utils/taxCalculator.ts`, `src/data/`) does not change. Slic
 - L1 User, 2026-12-29: "Bien, implementa el design 08 / actualiza el preview / Y sube los cambios".
 - L2 Agent decision: Tinta with celeste, the artboard default, proposed twice to the user and not objected.
 - L3 Agent decision: S7 replaces the "Calcular" flow and S8 the comparison dialog, because artboard 08 has neither.
+- L4 Parent check after integration: 334 tests, types, lint, format and build pass. Chrome on the dev server and the production build: no overflow at 320, 375, 768 and 1280 px, no console errors, 0 axe WCAG 2.2 AA violations on the three pages in both modes. The estimate notices of the old results moved to the guide ("Qué cifras son aproximadas").
