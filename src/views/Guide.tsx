@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import {
   guideSections,
   guideIntroContent,
@@ -9,7 +9,11 @@ import {
   incomeRules,
   incomeExamplesNote,
   importantConsiderations,
+  type SourceLink,
 } from '../data/guideData';
+import { TAX_YEAR } from '../data/taxParameters';
+import Link from '../routing/Link';
+import { AUTHOR, GUIDE_UPDATED } from '../seo/routes';
 
 // ============================================
 // Inline SVG Icons (replacing emoji)
@@ -122,7 +126,6 @@ interface CategoryDef {
   id: string;
   title: string;
   icon: React.ReactNode;
-  sectionIds: string[];
 }
 
 const categories: CategoryDef[] = [
@@ -130,43 +133,36 @@ const categories: CategoryDef[] = [
     id: 'intro',
     title: '¿Qué es un Contractor IT?',
     icon: <IconUser />,
-    sectionIds: ['intro-card'],
   },
   {
     id: 'regimenes',
     title: 'Estructuras Detalladas',
     icon: <IconBuilding />,
-    sectionIds: ['structure-unipersonal', 'structure-sas-caja', 'structure-sas-bps'],
   },
   {
     id: 'comparativa',
     title: 'Tabla Comparativa',
     icon: <IconCompare />,
-    sectionIds: ['comparison-table'],
   },
   {
     id: 'recomendaciones',
     title: 'Ejemplos por Ingreso',
     icon: <IconLightbulb />,
-    sectionIds: ['income-rules'],
   },
   {
     id: 'consideraciones',
     title: 'Consideraciones Importantes',
     icon: <IconWarning />,
-    sectionIds: ['caveats'],
   },
   {
     id: 'impuestos',
     title: 'Impuestos',
     icon: <IconChart />,
-    sectionIds: ['bps', 'bpc', 'fonasa', 'irpf', 'irae', 'iva', 'family', 'fondo-solidaridad'],
   },
   {
     id: 'simulacion',
     title: 'Simulación',
     icon: <IconCalculator />,
-    sectionIds: ['simulacion', 'reverse', 'compare'],
   },
 ];
 
@@ -348,6 +344,95 @@ const toggleClass = 'flex min-h-11 w-full cursor-pointer items-center justify-be
 const sectionTitle = 'font-round text-lg font-semibold text-ink';
 const chevronClass = 'h-5 w-5 shrink-0 transform transition-transform motion-reduce:transition-none';
 const sourceClass = 'border-t border-line pt-3 text-xs';
+const textLink = 'inline-flex min-h-11 items-center underline underline-offset-4';
+const external = { target: '_blank', rel: 'noopener noreferrer' };
+const newTab = <span className="sr-only"> (se abre en otra pestaña)</span>;
+
+const MONTHS = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'setiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+// Not Intl: server and browser could format differently and break hydration
+const [year, month, day] = GUIDE_UPDATED.split('-').map(Number);
+const updatedText = `${day} de ${MONTHS[month - 1]} de ${year}`;
+
+const hashTargets = new Set<string>([
+  ...structureDataList.map((sd) => sd.regime),
+  ...guideSections.map((section) => section.id),
+]);
+
+function Sources({ links }: { links: SourceLink[] }) {
+  return (
+    <div className={sourceClass}>
+      <span>Fuente:</span>
+      <ul>
+        {links.map(({ label, url }) => (
+          <li key={url}>
+            <a href={url} {...external} className={textLink}>
+              {label}
+              {newTab}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+interface GuideCardProps {
+  id: string;
+  /** Id of the wrapper, which a URL hash can point to */
+  anchor?: string;
+  title: string;
+  icon: React.ReactNode;
+  open: boolean;
+  onToggle: (id: string) => void;
+  children: React.ReactNode;
+}
+
+function GuideCard({ id, anchor, title, icon, open, onToggle, children }: GuideCardProps) {
+  return (
+    <div id={anchor} className={cardClass}>
+      <h3>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={`guide-${id}`}
+          onClick={() => onToggle(id)}
+          className={toggleClass}
+        >
+          <span className="flex items-center gap-4">
+            <span className="text-key">{icon}</span>
+            <span className={sectionTitle}>{title}</span>
+          </span>
+          <svg
+            aria-hidden="true"
+            className={`${chevronClass} ${open ? 'rotate-180' : ''}`}
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+      </h3>
+
+      <div id={`guide-${id}`} hidden={!open} className="px-6 pb-5 pt-0">
+        {children}
+      </div>
+    </div>
+  );
+}
 
 function DataTable({ label, headers, rows }: { label: string; headers: string[]; rows: string[][] }) {
   return (
@@ -385,9 +470,29 @@ function DataTable({ label, headers, rows }: { label: string; headers: string[];
 export default function Guide() {
   const [expandedSection, setExpandedSection] = useState<string | null>('intro-card');
 
+  // A new object on every hash read, so that the same section scrolls into view again
+  const [target, setTarget] = useState<{ id: string } | null>(null);
+
   const handleToggleSection = useCallback((id: string) => {
     setExpandedSection((prev) => (prev === id ? null : id));
   }, []);
+
+  useEffect(() => {
+    const openFromHash = () => {
+      const id = window.location.hash.slice(1);
+      if (!hashTargets.has(id)) return;
+      setExpandedSection(id);
+      setTarget({ id });
+    };
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+    return () => window.removeEventListener('hashchange', openFromHash);
+  }, []);
+
+  // After the commit: closing the previous card moves the target
+  useEffect(() => {
+    if (target) document.getElementById(target.id)?.scrollIntoView?.();
+  }, [target]);
 
   return (
     <div className="mx-auto max-w-4xl pt-6 text-muted">
@@ -399,6 +504,17 @@ export default function Guide() {
           trabajar como independiente en Uruguay.
         </p>
         <p className="text-sm mt-2">Clickeá en cada sección para expandir</p>
+        <p className="mt-3 text-sm">
+          Por{' '}
+          <a href={AUTHOR.url} {...external} className={textLink}>
+            {AUTHOR.name}
+            {newTab}
+          </a>{' '}
+          · Actualizado el <time dateTime={GUIDE_UPDATED}>{updatedText}</time> · valores de {TAX_YEAR}
+        </p>
+        <Link to="/" className={`${textLink} text-sm font-semibold text-key`}>
+          Ir al simulador
+        </Link>
       </div>
 
       {/* Sections by Category */}
@@ -413,77 +529,39 @@ export default function Guide() {
             <div className="space-y-3">
               {/* Intro Card (special rendering) */}
               {category.id === 'intro' && (
-                <div className={cardClass}>
-                  <button
-                    type="button"
-                    aria-expanded={expandedSection === 'intro-card'}
-                    aria-controls="guide-intro-card"
-                    onClick={() => handleToggleSection('intro-card')}
-                    className={toggleClass}
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="text-key">
-                        <IconUser />
-                      </div>
-                      <span className={sectionTitle}>¿Qué es un Contractor IT?</span>
-                    </div>
-                    <svg
-                      aria-hidden="true"
-                      className={`${chevronClass} ${expandedSection === 'intro-card' ? 'rotate-180' : ''}`}
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </button>
-
-                  <div id="guide-intro-card" hidden={expandedSection !== 'intro-card'} className="px-6 pb-5 pt-0">
-                    <p className="leading-relaxed mb-4 whitespace-pre-line">{guideIntroContent}</p>
-                    <p className={sourceClass}>Fuente: {guideIntroSource}</p>
-                  </div>
-                </div>
+                <GuideCard
+                  id="intro-card"
+                  title={category.title}
+                  icon={<IconUser />}
+                  open={expandedSection === 'intro-card'}
+                  onToggle={handleToggleSection}
+                >
+                  <p className="leading-relaxed mb-4 whitespace-pre-line">{guideIntroContent}</p>
+                  <Sources links={guideIntroSource} />
+                </GuideCard>
               )}
 
               {/* Structure Detail Sections (3 deep sections) */}
               {category.id === 'regimenes' &&
                 structureDataList.map((sd) => (
-                  <div key={`structure-${sd.regime}`} className={cardClass}>
-                    <button
-                      type="button"
-                      aria-expanded={expandedSection === `structure-${sd.regime}`}
-                      aria-controls={`guide-structure-${sd.regime}`}
-                      onClick={() => handleToggleSection(`structure-${sd.regime}`)}
-                      className={toggleClass}
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="text-key">
-                          {sd.regime === 'unipersonal' ? (
-                            <IconUser />
-                          ) : sd.regime === 'sas-con-caja' ? (
-                            <IconCaja />
-                          ) : (
-                            <IconBps />
-                          )}
-                        </div>
-                        <span className={sectionTitle}>{sd.name}</span>
-                      </div>
-                      <svg
-                        aria-hidden="true"
-                        className={`${chevronClass} ${expandedSection === `structure-${sd.regime}` ? 'rotate-180' : ''}`}
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
-
-                    <div
-                      id={`guide-structure-${sd.regime}`}
-                      hidden={expandedSection !== `structure-${sd.regime}`}
-                      className="px-6 pb-5 pt-0 space-y-4"
-                    >
+                  <GuideCard
+                    key={sd.regime}
+                    id={sd.regime}
+                    anchor={sd.regime}
+                    title={sd.name}
+                    icon={
+                      sd.regime === 'unipersonal' ? (
+                        <IconUser />
+                      ) : sd.regime === 'sas-con-caja' ? (
+                        <IconCaja />
+                      ) : (
+                        <IconBps />
+                      )
+                    }
+                    open={expandedSection === sd.regime}
+                    onToggle={handleToggleSection}
+                  >
+                    <div className="space-y-4">
                       <p className="text-sm leading-relaxed">{sd.description}</p>
 
                       {/* 7 Dimensions */}
@@ -492,7 +570,7 @@ export default function Guide() {
                       {/* Pros / Cons */}
                       {renderProsCons(sd.pros, sd.cons)}
                     </div>
-                  </div>
+                  </GuideCard>
                 ))}
 
               {/* Comparison Table */}
@@ -534,49 +612,30 @@ export default function Guide() {
               )}
 
               {/* Regular guide sections (impuestos, simulacion) */}
-              {category.id !== 'intro' &&
-                category.id !== 'regimenes' &&
-                category.id !== 'comparativa' &&
-                category.id !== 'recomendaciones' &&
-                category.id !== 'consideraciones' &&
-                guideSections
-                  .filter((s) => category.sectionIds.includes(s.id))
-                  .map((section) => (
-                    <div key={section.id} className={cardClass}>
-                      <button
-                        type="button"
-                        aria-expanded={expandedSection === section.id}
-                        aria-controls={`guide-${section.id}`}
-                        onClick={() => handleToggleSection(section.id)}
-                        className={toggleClass}
-                      >
-                        <div className="flex items-center gap-4">
-                          <div className="text-key">
-                            <IconChart />
-                          </div>
-                          <span className={sectionTitle}>{section.title}</span>
-                        </div>
-                        <svg
-                          aria-hidden="true"
-                          className={`${chevronClass} ${expandedSection === section.id ? 'rotate-180' : ''}`}
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </button>
-
-                      <div
-                        id={`guide-${section.id}`}
-                        hidden={expandedSection !== section.id}
-                        className="px-6 pb-5 pt-0"
-                      >
-                        <p className="leading-relaxed mb-4 whitespace-pre-line">{section.content}</p>
-                        <p className={sourceClass}>Fuente: {section.source}</p>
-                      </div>
-                    </div>
-                  ))}
+              {guideSections
+                .filter((section) => section.category === category.id)
+                .map((section) => (
+                  <GuideCard
+                    key={section.id}
+                    id={section.id}
+                    anchor={section.id}
+                    title={section.title}
+                    icon={<IconChart />}
+                    open={expandedSection === section.id}
+                    onToggle={handleToggleSection}
+                  >
+                    <p className="leading-relaxed mb-4 whitespace-pre-line">{section.content}</p>
+                    {section.source ? (
+                      <Sources links={section.source} />
+                    ) : (
+                      <p className={sourceClass}>
+                        <Link to="/" className={textLink}>
+                          Probalo en el simulador
+                        </Link>
+                      </p>
+                    )}
+                  </GuideCard>
+                ))}
             </div>
           </div>
         ))}

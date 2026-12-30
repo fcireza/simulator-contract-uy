@@ -8,30 +8,19 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <!--route-head-->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Contract Simulator",
-        "url": "https://simulator-contract-uy.vercel.app/",
-        "description": "Simulador gratuito del ingreso neto de un contractor IT en Uruguay. Compara Unipersonal, SAS con Caja Profesional y SAS sin Caja con IRPF, BPS, FONASA e IRAE.",
-        "image": "https://simulator-contract-uy.vercel.app/og-image.png",
-        "author": {
-          "@type": "Person",
-          "name": "Federico Cireza",
-          "url": "https://fcireza.vercel.app",
-          "sameAs": ["https://github.com/fcireza", "https://linkedin.com/in/federico-cireza/"]
-        },
-        "applicationCategory": "FinanceApplication",
-        "operatingSystem": "Any",
-        "inLanguage": "es-UY",
-        "isAccessibleForFree": true,
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "UYU" }
-      }
-    </script>
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // The page is prerendered dark: show a stored light mode from the first paint
+      try {
+        if (localStorage.getItem('simulator-it-dark-mode') === 'false') {
+          document.querySelector('#root > .dark')?.classList.remove('dark');
+        }
+      } catch {
+        // Storage unavailable: stay dark
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

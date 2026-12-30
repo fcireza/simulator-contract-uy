@@ -101,7 +101,7 @@ VITE_DONATION_URL=https://example.com/donar npm run dev
 
 ### Actualizar los valores del año
 
-BPC, BFC, CPE, tasas y categorías están en [`src/data/taxParameters.ts`](src/data/taxParameters.ts). Cambialos ahí junto con `TAX_YEAR` y ajustá los valores esperados de los tests.
+BPC, BFC, CPE, tasas y categorías están en [`src/data/taxParameters.ts`](src/data/taxParameters.ts). Cambialos ahí junto con `TAX_YEAR` y ajustá los valores esperados de los tests. Actualizá también la fecha de la guía: `GUIDE_UPDATED` en [`src/seo/routes.ts`](src/seo/routes.ts) y `lastmod` en [`public/sitemap.xml`](public/sitemap.xml).
 
 ### Versiones
 

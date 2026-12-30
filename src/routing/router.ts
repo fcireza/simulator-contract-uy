@@ -17,8 +17,11 @@ export function toRoutePath(pathname: string): RoutePath {
   return ROUTE_PATHS.find((path) => path === clean) ?? '/';
 }
 
-export function navigate(path: RoutePath): void {
-  if (path !== window.location.pathname) window.history.pushState(null, '', path);
+export function navigate(path: RoutePath, hash?: string): void {
+  const { pathname, hash: currentHash } = window.location;
+  if (path !== pathname || (hash && `#${hash}` !== currentHash)) {
+    window.history.pushState(null, '', hash ? `${path}#${hash}` : path);
+  }
   window.scrollTo(0, 0);
   listeners.forEach((listener) => listener());
 }
