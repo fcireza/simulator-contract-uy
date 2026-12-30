@@ -4,9 +4,10 @@ import { navigate, useRoute } from './router';
 
 interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> {
   to: RoutePath;
+  hash?: string;
 }
 
-export default function Link({ to, onClick, ...props }: LinkProps) {
+export default function Link({ to, hash, onClick, ...props }: LinkProps) {
   const current = useRoute();
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -14,8 +15,10 @@ export default function Link({ to, onClick, ...props }: LinkProps) {
     const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
     if (event.defaultPrevented || event.button !== 0 || modified) return;
     event.preventDefault();
-    navigate(to);
+    navigate(to, hash);
   };
 
-  return <a {...props} href={to} onClick={handleClick} aria-current={current === to ? 'page' : undefined} />;
+  const href = hash ? `${to}#${hash}` : to;
+
+  return <a {...props} href={href} onClick={handleClick} aria-current={current === to ? 'page' : undefined} />;
 }

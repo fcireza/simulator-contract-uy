@@ -1,5 +1,6 @@
 import { useState, useEffect, type Dispatch, type SetStateAction } from 'react';
 import { DARK_MODE_KEY } from './useDarkMode';
+import { useHydrating } from './useHydrating';
 
 // ── Batch write scheduler ──
 // All usePersistedState instances share a single debounced flush,
@@ -42,6 +43,7 @@ function scheduleWrite(key: string, value: string): void {
 /**
  * Generic hook that persists state to localStorage.
  * On mount: reads from localStorage, falls back to defaultValue.
+ * While hydrating: starts from defaultValue and reads in the next render.
  * On change: writes to localStorage (debounced ~500ms, batched across all instances).
  * Handles errors gracefully (localStorage unavailable, quota exceeded, corrupt data).
  * `read` turns the stored JSON into a value, or returns undefined when its shape is wrong.
@@ -51,7 +53,7 @@ export default function usePersistedState<T>(
   defaultValue: T,
   read?: (stored: unknown) => T | undefined,
 ): [T, Dispatch<SetStateAction<T>>] {
-  const [state, setState] = useState<T>(() => {
+  const readStored = (): T => {
     try {
       const stored = localStorage.getItem(key);
       if (stored !== null) {
@@ -62,12 +64,21 @@ export default function usePersistedState<T>(
       // Corrupt data or localStorage unavailable — fall back to default
     }
     return defaultValue;
-  });
+  };
+
+  const hydrating = useHydrating();
+  const [state, setState] = useState<T>(() => (hydrating ? defaultValue : readStored()));
+  const [loaded, setLoaded] = useState(!hydrating);
+  if (!loaded && !hydrating) {
+    setLoaded(true);
+    setState(readStored());
+  }
 
   // Schedule a batched write to localStorage on state change
   useEffect(() => {
-    scheduleWrite(key, JSON.stringify(state));
-  }, [key, state]);
+    // Writing before the stored value is read would replace it with the default
+    if (loaded) scheduleWrite(key, JSON.stringify(state));
+  }, [key, state, loaded]);
 
   // Flush pending writes immediately on unmount to prevent data loss
   useEffect(() => {

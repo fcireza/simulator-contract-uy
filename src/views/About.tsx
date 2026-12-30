@@ -1,5 +1,6 @@
 import { IRPF_BRACKETS, SOLIDARITY_FUND, TAX_YEAR } from '../data/taxParameters';
 import { formatPercent } from '../utils/format';
+import { AUTHOR } from '../seo/routes';
 
 const features = [
   {
@@ -125,6 +126,18 @@ export default function About() {
         <p className="text-lg max-w-2xl mx-auto">
           Una herramienta gratuita para <span className="font-semibold text-key">contractors IT en Uruguay</span> que
           ayuda a calcular el ingreso neto después de impuestos.
+        </p>
+        <p className="mt-2 text-sm">
+          Creado por{' '}
+          <a
+            href={AUTHOR.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center underline underline-offset-4"
+          >
+            {AUTHOR.name}
+            <span className="sr-only"> (se abre en otra pestaña)</span>
+          </a>
         </p>
       </div>
 

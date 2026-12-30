@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import Footer from '../Footer';
 
 const NEW_TAB = '(se abre en otra pestaña)';
-const DONATE = /Invitame un café/;
+const DONATE = /^Colaborá/;
 const link = (name: RegExp) => screen.getByRole('link', { name });
 
 beforeEach(() => vi.stubEnv('VITE_DONATION_URL', '  https://mp.example.com/donate  '));

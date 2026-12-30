@@ -197,8 +197,8 @@ describe('other paths', () => {
 
     expect(
       cards()
-        .getAllByRole('button')
-        .map((button) => button.querySelector('span')!.textContent),
+        .getAllByRole('listitem')
+        .map((item) => item.querySelector('span')!.textContent),
     ).toEqual([
       '¿Y si fuera SAS sin Caja?',
       '¿Y si fuera SAS con Caja?',
@@ -207,6 +207,18 @@ describe('other paths', () => {
       '¿Y si pago un contador?',
     ]);
     expect(cards().getByText(/categoría de BPS arranca en la mínima: confirmalo con un contador/)).toBeTruthy();
+  });
+
+  it('expands and collapses the cards on phones', async () => {
+    const { user } = await renderApp();
+    const more = cards().getByRole('button', { name: 'Ver más' });
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(document.getElementById(more.getAttribute('aria-controls')!)).toBe(cards().getByRole('list'));
+
+    await user.click(more);
+
+    expect(more.textContent).toBe('Ver menos');
+    expect(more.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('shows the result and the difference, then applies the change and shows the receipt', async () => {
