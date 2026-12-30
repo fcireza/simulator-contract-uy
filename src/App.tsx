@@ -19,7 +19,8 @@ function AppContent() {
   }, [route]);
 
   return (
-    <div className={`${darkMode ? 'dark ' : ''}flex min-h-screen flex-col bg-canvas text-ink`}>
+    // index.html drops the `dark` class before hydration when light mode is stored
+    <div className={`${darkMode ? 'dark ' : ''}flex min-h-screen flex-col bg-canvas text-ink`} suppressHydrationWarning>
       <Navbar />
       <main className="mx-auto w-full max-w-[1160px] flex-1 px-[18px] pb-10 sm:px-6">
         {route === '/' && <Simulators />}

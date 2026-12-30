@@ -53,12 +53,18 @@ export interface ComparisonTableRow {
   values: [string, string, string];
 }
 
+export interface SourceLink {
+  label: string;
+  url: string;
+}
+
 export interface GuideSection {
   id: string;
   title: string;
   content: string;
-  source: string;
-  category: string;
+  /** Official pages; sections about the app have none */
+  source?: SourceLink[];
+  category: 'impuestos' | 'simulacion';
 }
 
 // ============================================
@@ -263,7 +269,9 @@ export const guideIntroContent =
   '• SAS (sociedad por acciones simplificada)\n\n' +
   'La exportación de servicios tributa IVA a tasa 0%.';
 
-export const guideIntroSource = 'BPS - Trabajadores no dependientes';
+export const guideIntroSource: SourceLink[] = [
+  { label: 'BPS - Aporte jubilatorio', url: 'https://www.bps.gub.uy/10305/aporte-jubilatorio.html' },
+];
 
 // ============================================
 // GUIDE SECTIONS
@@ -274,6 +282,15 @@ const bullets = (lines: string[]) => lines.map((line) => `• ${line}`).join('\n
 const familyExample = example(5000, {
   family: { hasSpouse: true, childrenCount: 2, disabledChildrenCount: 0, graduationYear: 0 },
 });
+
+const fonasaSource: SourceLink = {
+  label: 'BPS - Contribuciones especiales de seguridad social',
+  url: 'https://www.bps.gub.uy/bps/file/24270/1/tributacion-y-recaudacion-de-contribuciones-especiales-de-seguridad-social.pdf',
+};
+const irpfSource: SourceLink = {
+  label: 'DGI - Simulador IRPF bimestral no dependiente 2026',
+  url: 'https://www.gub.uy/direccion-general-impositiva/politicas-y-gestion/simulador-irpf-bimestral-dependiente-2026-0',
+};
 
 export const guideSections: GuideSection[] = [
   {
@@ -289,7 +306,7 @@ export const guideSections: GuideSection[] = [
         `Categorías: ${BFC_CATEGORIES.join(', ')} BFC`,
       ]) +
       '\n\nConfirmá con un contador la categoría mínima: BPS toma el mayor valor entre la categoría y «la remuneración percibida».',
-    source: `BPS - Industria y Comercio, montos ${TAX_YEAR}`,
+    source: [{ label: 'BPS - Industria y Comercio', url: 'https://www.bps.gub.uy/6665/industria-y-comercio.html' }],
   },
   {
     id: 'fonasa',
@@ -300,7 +317,7 @@ export const guideSections: GuideSection[] = [
       bullets(fonasaLines) +
       `\n\nSAS sin Caja: monto fijo para el administrador, ${sasFonasaText}. Se aplica por analogía y es una estimación.\n\n` +
       `Ejemplo: Unipersonal que factura US$ 5.000 a $${EXAMPLE_RATE}, con cónyuge y 2 hijos: FONASA ${pesos(familyExample.fonasaAmount!)}, IRPF ${pesos(familyExample.irpf)}, neto ${pesos(familyExample.netUyu)}.`,
-    source: `BPS - Contribuciones especiales de seguridad social ${TAX_YEAR}`,
+    source: [fonasaSource],
   },
   {
     id: 'irpf',
@@ -318,14 +335,17 @@ export const guideSections: GuideSection[] = [
         `Por hijo: ${childDeductionText(IRPF_DEDUCTIONS.childBpcPerYear)}`,
         `Por hijo con discapacidad: ${childDeductionText(IRPF_DEDUCTIONS.disabledChildBpcPerYear)}`,
       ]),
-    source: `DGI - Simulador IRPF ${TAX_YEAR}`,
+    source: [irpfSource],
   },
   {
     id: 'irae',
     title: 'IRAE y dividendos (SAS)',
     category: 'impuestos',
     content: `${iraeText}. Además se paga ${dividendsText}.\n\nExoneración total: ${IRAE_EXEMPTION_CONDITION}`,
-    source: 'DGI - Texto Ordenado, Títulos 4 y 7',
+    source: [
+      { label: 'IMPO - Texto Ordenado DGI, Título 4 (IRAE)', url: 'https://www.impo.com.uy/bases/todgi-2023/4-2024' },
+      { label: 'IMPO - Texto Ordenado DGI, Título 7 (IRPF)', url: 'https://www.impo.com.uy/bases/todgi-2023/7-2024' },
+    ],
   },
   {
     id: 'iva',
@@ -336,7 +356,10 @@ export const guideSections: GuideSection[] = [
       `Clientes locales: ${percent(VAT_RATE)}, que se suma en la factura`,
       'El IVA no se descuenta de tu neto, en ningún régimen',
     ]),
-    source: 'DGI - IVA servicios personales',
+    source: [
+      { label: 'IMPO - Texto Ordenado DGI, Título 10 (IVA)', url: 'https://www.impo.com.uy/bases/todgi-2023/10-2024' },
+      { label: 'IMPO - Decreto 220/998, artículo 34', url: 'https://www.impo.com.uy/bases/decretos/220-1998/34' },
+    ],
   },
   {
     id: 'family',
@@ -349,8 +372,8 @@ export const guideSections: GuideSection[] = [
         `IRPF por hijo: ${childDeductionText(IRPF_DEDUCTIONS.childBpcPerYear)}`,
         `IRPF por hijo con discapacidad: ${childDeductionText(IRPF_DEDUCTIONS.disabledChildBpcPerYear)}`,
       ]) +
-      '\n\nEn el simulador: abrí "Situación Familiar", tildá "Cónyuge a cargo" o "Hijos a cargo" e ingresá las cantidades.',
-    source: 'BPS y DGI',
+      '\n\nEn el simulador: en la frase principal elegí cuántos hijos tenés a cargo y "con cónyuge a cargo" o "sin cónyuge a cargo". Los hijos con discapacidad y la cobertura FONASA por otro trabajo están en "Más detalles".',
+    source: [fonasaSource, irpfSource],
   },
   {
     id: 'fondo-solidaridad',
@@ -365,7 +388,7 @@ export const guideSections: GuideSection[] = [
         `Adicional de 5/6 BPC al año: solo carreras de UdelaR de 5 años o más, con bruto mayor a ${SOLIDARITY_FUND.additionalMinIncomeBpc} BPC`,
       ]) +
       '\n\nEl mensual es el anual dividido 12. El simulador lo calcula solo en Unipersonal.',
-    source: 'Ley 16.524',
+    source: [{ label: 'IMPO - Ley 16.524, artículo 3', url: 'https://www.impo.com.uy/bases/leyes/16524-1994/3' }],
   },
   {
     id: 'bpc',
@@ -380,7 +403,7 @@ export const guideSections: GuideSection[] = [
         'Las deducciones por hijos',
       ]) +
       '\n\nEn "Más detalles" podés probar otro valor de la BPC. Si lo dejás vacío, se usa el valor por defecto. Los aportes a BPS se miden en BFC y no cambian con este campo.',
-    source: `BPS - Valores ${TAX_YEAR}`,
+    source: [{ label: 'BPS - Valores actuales', url: 'https://www.bps.gub.uy/bps/valores.jsp?contentid=5478' }],
   },
   {
     id: 'simulacion',
@@ -397,7 +420,6 @@ export const guideSections: GuideSection[] = [
         'Exoneración de IRAE (SAS): sin o total',
       ]) +
       '\n\nVas a ver el neto en USD y UYU, cada impuesto y aporte por separado y qué porcentaje te queda. Se actualiza mientras escribís.',
-    source: 'Simulador Contractor UY',
   },
   {
     id: 'reverse',
@@ -406,7 +428,6 @@ export const guideSections: GuideSection[] = [
     content:
       '¿Cuánto necesitás facturar para llevarte un neto específico?\n\n' +
       'Elegí "Quiero cobrar" al principio de la frase y poné el neto que querés (USD o UYU). El simulador busca el menor bruto que alcanza ese neto con las mismas reglas.',
-    source: 'Simulador Contractor UY',
   },
   {
     id: 'compare',
@@ -419,6 +440,5 @@ export const guideSections: GuideSection[] = [
         'SAS con Caja: Caja Profesional, IRAE y dividendos',
         'SAS sin Caja: BPS y FONASA del administrador, IRAE y dividendos',
       ]),
-    source: 'Simulador Contractor UY',
   },
 ];
