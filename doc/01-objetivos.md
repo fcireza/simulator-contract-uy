@@ -76,7 +76,7 @@ Crear una herramienta web que permita a los **contractors IT en Uruguay** simula
 - **Build**: Vite 6
 - **Styling**: Tailwind CSS v4
 - **Cálculo**: `src/utils/taxCalculator.ts`, con los valores del año en `src/data/taxParameters.ts`
-- **Páginas**: HTML generado en el build para `/`, `/guia` y `/acerca`
+- **Páginas**: HTML generado en el build para `/`, `/guia`, `/unipersonal-vs-sas`, `/irpf-para-contractors` y `/acerca`, y su versión en inglés bajo `/en`
 
 ---
 

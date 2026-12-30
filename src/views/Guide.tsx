@@ -1,19 +1,12 @@
 import { useState, useCallback, useEffect } from 'react';
-import {
-  guideSections,
-  guideIntroContent,
-  guideIntroSource,
-  structureDataList,
-  comparisonTableRows,
-  comparisonColumns,
-  incomeRules,
-  incomeExamplesNote,
-  importantConsiderations,
-  type SourceLink,
-} from '../data/guideData';
-import { TAX_YEAR } from '../data/taxParameters';
+import * as esGuide from '../data/guideData';
+import * as enGuide from '../data/guideData.en';
+import type { StructureDimensions } from '../data/guideData';
+import { Byline, DataTable, Disclaimer, Sources } from '../components/content/Article';
+import { IconWarning } from '../components/content/IconWarning';
 import Link from '../routing/Link';
-import { AUTHOR, GUIDE_UPDATED } from '../seo/routes';
+import { useLocale } from '../routing/router';
+import { pathFor, type Page } from '../seo/routes';
 
 // ============================================
 // Inline SVG Icons (replacing emoji)
@@ -96,17 +89,6 @@ const IconLightbulb = () => (
   </svg>
 );
 
-const IconWarning = () => (
-  <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={2}
-      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"
-    />
-  </svg>
-);
-
 const IconCompare = () => (
   <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path
@@ -124,64 +106,111 @@ const IconCompare = () => (
 
 interface CategoryDef {
   id: string;
-  title: string;
   icon: React.ReactNode;
 }
 
 const categories: CategoryDef[] = [
-  {
-    id: 'intro',
-    title: '¿Qué es un Contractor IT?',
-    icon: <IconUser />,
-  },
-  {
-    id: 'regimenes',
-    title: 'Estructuras Detalladas',
-    icon: <IconBuilding />,
-  },
-  {
-    id: 'comparativa',
-    title: 'Tabla Comparativa',
-    icon: <IconCompare />,
-  },
-  {
-    id: 'recomendaciones',
-    title: 'Ejemplos por Ingreso',
-    icon: <IconLightbulb />,
-  },
-  {
-    id: 'consideraciones',
-    title: 'Consideraciones Importantes',
-    icon: <IconWarning />,
-  },
-  {
-    id: 'impuestos',
-    title: 'Impuestos',
-    icon: <IconChart />,
-  },
-  {
-    id: 'simulacion',
-    title: 'Simulación',
-    icon: <IconCalculator />,
-  },
+  { id: 'intro', icon: <IconUser /> },
+  { id: 'regimenes', icon: <IconBuilding /> },
+  { id: 'comparativa', icon: <IconCompare /> },
+  { id: 'recomendaciones', icon: <IconLightbulb /> },
+  { id: 'consideraciones', icon: <IconWarning /> },
+  { id: 'impuestos', icon: <IconChart /> },
+  { id: 'simulacion', icon: <IconCalculator /> },
 ];
+
+/** Sections with a page of their own */
+const TOPICS: Record<string, Page> = { regimenes: 'structures', impuestos: 'irpf' };
+
+const TEXT = {
+  es: {
+    data: esGuide,
+    h1: 'Guía para contractors IT en Uruguay',
+    intro: [
+      'Todo lo que necesitás saber sobre ',
+      'impuestos y regímenes',
+      ' para trabajar como independiente en Uruguay.',
+    ],
+    hint: 'Clickeá en cada sección para expandir',
+    categories: {
+      intro: '¿Qué es un Contractor IT?',
+      regimenes: 'Unipersonal o SAS: diferencias',
+      comparativa: 'Tabla Comparativa',
+      recomendaciones: 'Ejemplos por Ingreso',
+      consideraciones: 'Consideraciones Importantes',
+      impuestos: 'Cuánto IRPF, BPS y FONASA paga un contractor',
+      simulacion: 'Simulación',
+    } as Record<string, string>,
+    dimensions: {
+      tributacion: 'Tributación',
+      costos: 'Costos',
+      salud: 'Salud / Cobertura Médica',
+      jubilacion: 'Jubilación',
+      riesgo: 'Riesgo',
+      escalabilidad: 'Escalabilidad',
+      optimizacionFiscal: 'Optimización Fiscal',
+    },
+    pros: 'Ventajas',
+    cons: 'Desventajas',
+    tableLabel: 'Tabla comparativa',
+    dimension: 'Dimensión',
+    examplesLabel: 'Ejemplos por ingreso',
+    billing: 'Facturación',
+    tryIt: 'Probalo en el simulador',
+    topics: {
+      regimenes: 'Comparación completa: Unipersonal o SAS',
+      impuestos: 'El IRPF paso a paso, con un ejemplo',
+    } as Record<string, string>,
+  },
+  en: {
+    data: enGuide,
+    h1: 'Guide for IT contractors in Uruguay',
+    intro: [
+      'Everything you need to know about ',
+      'taxes and regimes',
+      ' to work as an independent contractor in Uruguay.',
+    ],
+    hint: 'Click each section to expand it',
+    categories: {
+      intro: 'What is an IT contractor?',
+      regimenes: 'Unipersonal or SAS: differences',
+      comparativa: 'Comparison Table',
+      recomendaciones: 'Examples by Income',
+      consideraciones: 'Important Considerations',
+      impuestos: 'How much IRPF, BPS and FONASA a contractor pays',
+      simulacion: 'Simulation',
+    } as Record<string, string>,
+    dimensions: {
+      tributacion: 'Taxes',
+      costos: 'Costs',
+      salud: 'Health / Medical Coverage',
+      jubilacion: 'Retirement',
+      riesgo: 'Risk',
+      escalabilidad: 'Scalability',
+      optimizacionFiscal: 'Tax Efficiency',
+    },
+    pros: 'Advantages',
+    cons: 'Disadvantages',
+    tableLabel: 'Comparison table',
+    dimension: 'Dimension',
+    examplesLabel: 'Examples by income',
+    billing: 'Billing',
+    tryIt: 'Try it in the simulator',
+    topics: {
+      regimenes: 'Full comparison: Unipersonal vs SAS',
+      impuestos: 'IRPF step by step, with an example',
+    } as Record<string, string>,
+  },
+};
 
 // ============================================
 // Structure section renderers (7 dimensions)
 // ============================================
 
-function renderDimensions(dims: {
-  tributacion: string;
-  costos: string;
-  salud: string;
-  jubilacion: string;
-  riesgo: string;
-  escalabilidad: string;
-  optimizacionFiscal: string;
-}) {
+function renderDimensions(dims: StructureDimensions, labels: StructureDimensions) {
   const items = [
     {
-      label: 'Tributación',
+      label: labels.tributacion,
       value: dims.tributacion,
       icon: (
         <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -195,7 +224,7 @@ function renderDimensions(dims: {
       ),
     },
     {
-      label: 'Costos',
+      label: labels.costos,
       value: dims.costos,
       icon: (
         <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -209,7 +238,7 @@ function renderDimensions(dims: {
       ),
     },
     {
-      label: 'Salud / Cobertura Médica',
+      label: labels.salud,
       value: dims.salud,
       icon: (
         <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -223,7 +252,7 @@ function renderDimensions(dims: {
       ),
     },
     {
-      label: 'Jubilación',
+      label: labels.jubilacion,
       value: dims.jubilacion,
       icon: (
         <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -237,7 +266,7 @@ function renderDimensions(dims: {
       ),
     },
     {
-      label: 'Riesgo',
+      label: labels.riesgo,
       value: dims.riesgo,
       icon: (
         <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -251,7 +280,7 @@ function renderDimensions(dims: {
       ),
     },
     {
-      label: 'Escalabilidad',
+      label: labels.escalabilidad,
       value: dims.escalabilidad,
       icon: (
         <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -260,7 +289,7 @@ function renderDimensions(dims: {
       ),
     },
     {
-      label: 'Optimización Fiscal',
+      label: labels.optimizacionFiscal,
       value: dims.optimizacionFiscal,
       icon: (
         <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -290,7 +319,7 @@ function renderDimensions(dims: {
   );
 }
 
-function renderProsCons(pros: string[], cons: string[]) {
+function renderProsCons(pros: string[], cons: string[], titles: { pros: string; cons: string }) {
   return (
     <div className="grid sm:grid-cols-2 gap-4 mt-4">
       <div>
@@ -303,7 +332,7 @@ function renderProsCons(pros: string[], cons: string[]) {
               d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          Ventajas
+          {titles.pros}
         </h4>
         <ul className="space-y-1">
           {pros.map((pro, i) => (
@@ -324,7 +353,7 @@ function renderProsCons(pros: string[], cons: string[]) {
               d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          Desventajas
+          {titles.cons}
         </h4>
         <ul className="space-y-1">
           {cons.map((con, i) => (
@@ -343,51 +372,12 @@ const cardClass = 'rounded-2xl border border-line bg-surface';
 const toggleClass = 'flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 px-6 py-4 text-left';
 const sectionTitle = 'font-round text-lg font-semibold text-ink';
 const chevronClass = 'h-5 w-5 shrink-0 transform transition-transform motion-reduce:transition-none';
-const sourceClass = 'border-t border-line pt-3 text-xs';
 const textLink = 'inline-flex min-h-11 items-center underline underline-offset-4';
-const external = { target: '_blank', rel: 'noopener noreferrer' };
-const newTab = <span className="sr-only"> (se abre en otra pestaña)</span>;
-
-const MONTHS = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'setiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
-// Not Intl: server and browser could format differently and break hydration
-const [year, month, day] = GUIDE_UPDATED.split('-').map(Number);
-const updatedText = `${day} de ${MONTHS[month - 1]} de ${year}`;
 
 const hashTargets = new Set<string>([
-  ...structureDataList.map((sd) => sd.regime),
-  ...guideSections.map((section) => section.id),
+  ...esGuide.structureDataList.map((sd) => sd.regime),
+  ...esGuide.guideSections.map((section) => section.id),
 ]);
-
-function Sources({ links }: { links: SourceLink[] }) {
-  return (
-    <div className={sourceClass}>
-      <span>Fuente:</span>
-      <ul>
-        {links.map(({ label, url }) => (
-          <li key={url}>
-            <a href={url} {...external} className={textLink}>
-              {label}
-              {newTab}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 interface GuideCardProps {
   id: string;
@@ -434,40 +424,24 @@ function GuideCard({ id, anchor, title, icon, open, onToggle, children }: GuideC
   );
 }
 
-function DataTable({ label, headers, rows }: { label: string; headers: string[]; rows: string[][] }) {
-  return (
-    <div className="overflow-x-auto" role="region" aria-label={label} tabIndex={0}>
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="bg-raised">
-            {headers.map((header) => (
-              <th key={header} className="border-b border-line px-4 py-3 text-left font-semibold text-ink">
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row[0]}>
-              {row.map((value, column) => (
-                <td key={headers[column]} className="border-b border-line px-4 py-3">
-                  {value}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 // ============================================
 // Main Guide Component
 // ============================================
 
 export default function Guide() {
+  const locale = useLocale();
+  const text = TEXT[locale];
+  const {
+    guideSections,
+    guideIntroContent,
+    guideIntroSource,
+    structureDataList,
+    comparisonTableRows,
+    comparisonColumns,
+    incomeRules,
+    incomeExamplesNote,
+    importantConsiderations,
+  } = text.data;
   const [expandedSection, setExpandedSection] = useState<string | null>('intro-card');
 
   // A new object on every hash read, so that the same section scrolls into view again
@@ -498,23 +472,14 @@ export default function Guide() {
     <div className="mx-auto max-w-4xl pt-6 text-muted">
       {/* Header */}
       <div className="text-center mb-10">
-        <h1 className="mb-4 font-round text-3xl font-bold text-ink sm:text-4xl">Guía del Contractor IT</h1>
+        <h1 className="mb-4 font-round text-3xl font-bold text-ink sm:text-4xl">{text.h1}</h1>
         <p className="text-lg max-w-2xl mx-auto">
-          Todo lo que necesitás saber sobre <span className="font-semibold text-key">impuestos y regímenes</span> para
-          trabajar como independiente en Uruguay.
+          {text.intro[0]}
+          <span className="font-semibold text-key">{text.intro[1]}</span>
+          {text.intro[2]}
         </p>
-        <p className="text-sm mt-2">Clickeá en cada sección para expandir</p>
-        <p className="mt-3 text-sm">
-          Por{' '}
-          <a href={AUTHOR.url} {...external} className={textLink}>
-            {AUTHOR.name}
-            {newTab}
-          </a>{' '}
-          · Actualizado el <time dateTime={GUIDE_UPDATED}>{updatedText}</time> · valores de {TAX_YEAR}
-        </p>
-        <Link to="/" className={`${textLink} text-sm font-semibold text-key`}>
-          Ir al simulador
-        </Link>
+        <p className="text-sm mt-2">{text.hint}</p>
+        <Byline />
       </div>
 
       {/* Sections by Category */}
@@ -523,7 +488,7 @@ export default function Guide() {
           <div key={category.id} className="mb-8">
             <h2 className="mb-4 flex items-center gap-2 font-round text-2xl font-bold text-ink">
               <span className="text-key">{category.icon}</span>
-              <span>{category.title}</span>
+              <span>{text.categories[category.id]}</span>
             </h2>
 
             <div className="space-y-3">
@@ -531,7 +496,7 @@ export default function Guide() {
               {category.id === 'intro' && (
                 <GuideCard
                   id="intro-card"
-                  title={category.title}
+                  title={text.categories[category.id]}
                   icon={<IconUser />}
                   open={expandedSection === 'intro-card'}
                   onToggle={handleToggleSection}
@@ -565,10 +530,10 @@ export default function Guide() {
                       <p className="text-sm leading-relaxed">{sd.description}</p>
 
                       {/* 7 Dimensions */}
-                      {renderDimensions(sd.dimensions)}
+                      {renderDimensions(sd.dimensions, text.dimensions)}
 
                       {/* Pros / Cons */}
-                      {renderProsCons(sd.pros, sd.cons)}
+                      {renderProsCons(sd.pros, sd.cons, text)}
                     </div>
                   </GuideCard>
                 ))}
@@ -577,8 +542,8 @@ export default function Guide() {
               {category.id === 'comparativa' && (
                 <div className={`${cardClass} p-6`}>
                   <DataTable
-                    label="Tabla comparativa"
-                    headers={['Dimensión', ...comparisonColumns.map((column) => column.label)]}
+                    label={text.tableLabel}
+                    headers={[text.dimension, ...comparisonColumns.map((column) => column.label)]}
                     rows={comparisonTableRows.map((row) => [row.label, ...row.values])}
                   />
                 </div>
@@ -589,8 +554,8 @@ export default function Guide() {
                 <div className={`${cardClass} p-6`}>
                   <p className="mb-4 text-sm">{incomeExamplesNote}</p>
                   <DataTable
-                    label="Ejemplos por ingreso"
-                    headers={['Facturación', ...comparisonColumns.map((column) => column.label)]}
+                    label={text.examplesLabel}
+                    headers={[text.billing, ...comparisonColumns.map((column) => column.label)]}
                     rows={incomeRules.map(({ incomeRange, nets }) => [incomeRange, ...nets])}
                   />
                 </div>
@@ -628,30 +593,27 @@ export default function Guide() {
                     {section.source ? (
                       <Sources links={section.source} />
                     ) : (
-                      <p className={sourceClass}>
-                        <Link to="/" className={textLink}>
-                          Probalo en el simulador
+                      <p className="border-t border-line pt-3 text-xs">
+                        <Link to={pathFor('home', locale)} className={textLink}>
+                          {text.tryIt}
                         </Link>
                       </p>
                     )}
                   </GuideCard>
                 ))}
             </div>
+            {TOPICS[category.id] && (
+              <p className="mt-2">
+                <Link to={pathFor(TOPICS[category.id], locale)} className={`${textLink} font-semibold text-key`}>
+                  {text.topics[category.id]}
+                </Link>
+              </p>
+            )}
           </div>
         ))}
       </div>
 
-      {/* Disclaimer */}
-      <div className="mt-10 rounded-2xl border-l-4 border-key bg-surface p-6">
-        <h3 className="mb-2 flex items-center gap-2 font-round font-semibold text-ink">
-          <IconWarning />
-          Nota Importante
-        </h3>
-        <p className="text-sm">
-          Esta guía es solo informativa y no sustituye el asesoramiento fiscal profesional. Los valores y reglas pueden
-          cambiar. Consultá siempre con un contador habilitado.
-        </p>
-      </div>
+      <Disclaimer subject="guide" />
     </div>
   );
 }

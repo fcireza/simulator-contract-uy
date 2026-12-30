@@ -1,5 +1,5 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
-import { ROUTE_PATHS, type RoutePath } from '../seo/routes';
+import { ROUTE_PATHS, ROUTES, type Locale, type RoutePath } from '../seo/routes';
 
 const listeners = new Set<() => void>();
 
@@ -38,3 +38,5 @@ export function useLocationRoute(serverPath: RoutePath): RoutePath {
 export const RouteContext = createContext<RoutePath>('/');
 
 export const useRoute = () => useContext(RouteContext);
+
+export const useLocale = (): Locale => ROUTES[useRoute()].locale;

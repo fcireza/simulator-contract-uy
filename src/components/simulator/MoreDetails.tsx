@@ -28,11 +28,121 @@ const bpsAmount = (regime: TaxRegime, bpsCategoryBfc: number) =>
     useFacturacion: false,
   }).bpsAmount!;
 
-const yesNo = (no: string, yes: string) =>
+const yesNo = ([no, yes]: string[]) =>
   [
     ['no', no],
     ['yes', yes],
   ] as const;
+
+const TEXT = {
+  es: {
+    summary: 'Más detalles',
+    expenses: 'Gastos y clientes',
+    invoicingLabel: 'Facturación electrónica',
+    pay: ['No pago', 'Pago'],
+    invoicing: 'facturación electrónica',
+    invoicingCost: 'Costo mensual de facturación, en pesos',
+    perMonth: 'por mes',
+    myClients: 'Mis clientes son',
+    clientsLabel: 'Clientes',
+    clients: [
+      ['exterior', 'del exterior'],
+      ['local', 'de Uruguay'],
+    ],
+    company: 'La SAS',
+    notaryLabel: 'Escribana',
+    need: ['No necesito', 'Necesito'],
+    notary: 'escribana para crearla',
+    notaryCost: 'Costo único de la escribana, en pesos',
+    once: ', una sola vez',
+    exemptionLabel: 'Exoneración de IRAE',
+    have: ['No tengo', 'Tengo'],
+    exemption: 'la exoneración de IRAE por software.',
+    family: 'Familia y salud',
+    disabledLabel: 'Hijos con discapacidad a cargo',
+    disabledOption: (n: string) => (n === '0' ? 'No tengo' : `Tengo ${n}`),
+    disabled: (n: string) => `${n === '1' ? 'hijo' : 'hijos'} con discapacidad a cargo.`,
+    fonasaLabel: 'Otra cobertura de FONASA',
+    already: ['No tengo', 'Ya tengo'],
+    fonasa: 'FONASA por otro trabajo.',
+    contributions: 'Aportes y título',
+    toCaja: 'Aporto a la Caja Profesional por la',
+    cajaLabel: 'Categoría de Caja',
+    ordinal: (n: number) => `${n}ª`,
+    category: 'categoría.',
+    toBps: 'Aporto a BPS por la categoría',
+    bpsLabel: 'Categoría de BPS',
+    bpsOption: (amount: string, minimum: boolean) => `${minimum ? 'mínima, ' : ''}de ${amount}`,
+    degreeLabel: 'Título universitario o terciario',
+    degree: 'título universitario o terciario',
+    graduated: ': me recibí en',
+    yearLabel: 'Año de egreso',
+    career: 'de una carrera',
+    careerLabel: 'Duración de la carrera',
+    careers: [
+      ['under4', 'de menos de 4 años'],
+      ['fourPlus', 'de 4 años o más'],
+      ['udelar5plus', 'de 5 años o más de UdelaR'],
+    ],
+    bpcIs: 'La BPC vale',
+    bpcLabel: 'Valor de la BPC, en pesos',
+  },
+  en: {
+    summary: 'More details',
+    expenses: 'Expenses and clients',
+    invoicingLabel: 'E-invoicing',
+    pay: ['I don’t pay', 'I pay'],
+    invoicing: 'for e-invoicing',
+    invoicingCost: 'Monthly invoicing cost, in pesos',
+    perMonth: 'a month',
+    myClients: 'My clients are',
+    clientsLabel: 'Clients',
+    clients: [
+      ['exterior', 'abroad'],
+      ['local', 'in Uruguay'],
+    ],
+    company: 'The SAS',
+    notaryLabel: 'Notary',
+    need: ['I don’t need', 'I need'],
+    notary: 'a notary to set it up',
+    notaryCost: 'One-off notary cost, in pesos',
+    once: ', only once',
+    exemptionLabel: 'IRAE exemption',
+    have: ['I don’t have', 'I have'],
+    exemption: 'the IRAE exemption for software.',
+    family: 'Family and health',
+    disabledLabel: 'Dependent children with a disability',
+    disabledOption: (n: string) => (n === '0' ? 'I have no' : `I have ${n}`),
+    disabled: (n: string) => `dependent ${n === '1' ? 'child' : 'children'} with a disability.`,
+    fonasaLabel: 'Other FONASA coverage',
+    already: ['I don’t have', 'I already have'],
+    fonasa: 'FONASA through another job.',
+    contributions: 'Contributions and degree',
+    toCaja: 'I contribute to Caja Profesional in category',
+    cajaLabel: 'Caja category',
+    ordinal: (n: number) => `${n}`,
+    category: '.',
+    toBps: 'I contribute to BPS in the category of',
+    bpsLabel: 'BPS category',
+    bpsOption: (amount: string, minimum: boolean) => `${amount}${minimum ? ', the minimum' : ''}`,
+    degreeLabel: 'University or tertiary degree',
+    degree: 'a university or tertiary degree',
+    graduated: ': I graduated in',
+    yearLabel: 'Graduation year',
+    career: 'from a program',
+    careerLabel: 'Degree length',
+    careers: [
+      ['under4', 'of less than 4 years'],
+      ['fourPlus', 'of 4 years or more'],
+      ['udelar5plus', 'of 5 years or more at UdelaR'],
+    ],
+    bpcIs: 'The BPC is worth',
+    bpcLabel: 'BPC value, in pesos',
+  },
+} satisfies Record<
+  string,
+  { clients: ['exterior' | 'local', string][]; careers: [CareerDuration, string][] } & Record<string, unknown>
+>;
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -51,6 +161,8 @@ interface MoreDetailsProps {
 export default function MoreDetails({ form, errorId }: MoreDetailsProps) {
   const hasError = FIELDS.some(errorId);
   const [open, setOpen] = useState(false);
+  const { locale } = form;
+  const text = TEXT[locale];
   if (hasError && !open) setOpen(true);
 
   const regime = form.regime.value;
@@ -87,44 +199,41 @@ export default function MoreDetails({ form, errorId }: MoreDetailsProps) {
         }}
         className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2.5 font-round font-semibold text-muted before:grid before:size-6 before:place-items-center before:rounded-full before:bg-raised before:text-lg before:leading-none before:text-key before:content-['+'] group-open:before:content-['–'] focus-visible:outline-3 focus-visible:outline-ink [&::-webkit-details-marker]:hidden"
       >
-        Más detalles
+        {text.summary}
         {changed > 0 && (
           <span className="grid h-6 min-w-6 place-items-center rounded-full bg-key text-sm text-on-key">{changed}</span>
         )}
       </summary>
       <div className="mt-2 grid gap-5 rounded-3xl bg-surface px-4 py-5 text-left sm:px-7 min-[901px]:grid-cols-2 min-[901px]:gap-x-12">
-        <Group title="Gastos y clientes">
+        <Group title={text.expenses}>
           <PhraseSelect
-            label="Facturación electrónica"
+            label={text.invoicingLabel}
             value={form.useFacturacion.value ? 'yes' : 'no'}
-            options={yesNo('No pago', 'Pago')}
+            options={yesNo(text.pay)}
             onChange={(value) => form.useFacturacion.set(value === 'yes')}
           />{' '}
-          facturación electrónica
+          {text.invoicing}
           {form.useFacturacion.value && (
             <>
               :{' '}
               <span className="whitespace-nowrap">
                 ${' '}
                 <PhraseInput
-                  label="Costo mensual de facturación, en pesos"
+                  label={text.invoicingCost}
                   value={form.facturacionCost.value}
                   onChange={form.facturacionCost.set}
                   errorId={errorId('facturacionCost')}
                 />
               </span>{' '}
-              por mes
+              {text.perMonth}
             </>
           )}
-          . Mis clientes son{' '}
+          . {text.myClients}{' '}
           <span className="whitespace-nowrap">
             <PhraseSelect
-              label="Clientes"
+              label={text.clientsLabel}
               value={form.clientType.value}
-              options={[
-                ['exterior', 'del exterior'],
-                ['local', 'de Uruguay'],
-              ]}
+              options={text.clients as ['exterior' | 'local', string][]}
               onChange={form.clientType.set}
             />
             .
@@ -132,87 +241,88 @@ export default function MoreDetails({ form, errorId }: MoreDetailsProps) {
         </Group>
 
         {isSas && (
-          <Group title="La SAS">
+          <Group title={text.company}>
             <PhraseSelect
-              label="Escribana"
+              label={text.notaryLabel}
               value={form.useEscribana.value ? 'yes' : 'no'}
-              options={yesNo('No necesito', 'Necesito')}
+              options={yesNo(text.need)}
               onChange={(value) => form.useEscribana.set(value === 'yes')}
             />{' '}
-            escribana para crearla
+            {text.notary}
             {form.useEscribana.value && (
               <>
                 :{' '}
                 <span className="whitespace-nowrap">
                   ${' '}
                   <PhraseInput
-                    label="Costo único de la escribana, en pesos"
+                    label={text.notaryCost}
                     value={form.escribanaCost.value}
                     onChange={form.escribanaCost.set}
                     errorId={errorId('escribanaCost')}
                   />
                 </span>
-                , una sola vez
+                {text.once}
               </>
             )}
             .{' '}
             <PhraseSelect
-              label="Exoneración de IRAE"
+              label={text.exemptionLabel}
               value={form.iraeExemption.value}
               options={[
-                ['none', 'No tengo'],
-                ['full', 'Tengo'],
+                ['none', text.have[0]],
+                ['full', text.have[1]],
               ]}
               onChange={form.iraeExemption.set}
             />{' '}
-            la exoneración de IRAE por software.
+            {text.exemption}
           </Group>
         )}
 
         {!hasCaja && (
-          <Group title="Familia y salud">
+          <Group title={text.family}>
             <PhraseSelect
-              label="Hijos con discapacidad a cargo"
+              label={text.disabledLabel}
               value={disabled}
-              options={disabledCounts.map((n) => [n, n === '0' ? 'No tengo' : `Tengo ${n}`] as const)}
+              options={disabledCounts.map((n) => [n, text.disabledOption(n)] as const)}
               onChange={(n) => updateFamily({ disabledChildrenCount: Number(n) })}
               errorId={errorId('disabledChildrenCount')}
             />{' '}
-            {disabled === '1' ? 'hijo' : 'hijos'} con discapacidad a cargo.{' '}
+            {text.disabled(disabled)}{' '}
             <PhraseSelect
-              label="Otra cobertura de FONASA"
+              label={text.fonasaLabel}
               value={form.otherFonasa.value ? 'yes' : 'no'}
-              options={yesNo('No tengo', 'Ya tengo')}
+              options={yesNo(text.already)}
               onChange={(value) => form.otherFonasa.set(value === 'yes')}
             />{' '}
-            FONASA por otro trabajo.
+            {text.fonasa}
           </Group>
         )}
 
-        <Group title="Aportes y título">
+        <Group title={text.contributions}>
           {hasCaja ? (
             <>
-              Aporto a la Caja Profesional por la{' '}
+              {text.toCaja}{' '}
               <PhraseSelect
-                label="Categoría de Caja"
+                label={text.cajaLabel}
                 value={String(form.cajaCategory.value)}
-                options={CAJA_NOTIONAL_SALARIES.map((_, i) => [String(i + 1), `${i + 1}ª`] as const)}
+                options={CAJA_NOTIONAL_SALARIES.map((_, i) => [String(i + 1), text.ordinal(i + 1)] as const)}
                 onChange={(category) => form.cajaCategory.set(Number(category))}
-              />{' '}
-              categoría.{' '}
+              />
+              {form.locale === 'es' && ' '}
+              {text.category}{' '}
             </>
           ) : (
             <>
-              Aporto a BPS por la categoría{' '}
+              {text.toBps}{' '}
               <span className="whitespace-nowrap">
                 <PhraseSelect
-                  label="Categoría de BPS"
+                  label={text.bpsLabel}
                   value={String(Math.max(minimumBfc, form.bpsCategory.value))}
                   options={categories.map(
                     (bfc, i) =>
                       [
                         String(bfc),
-                        `${i === 0 ? 'mínima, ' : ''}de ${formatMoney(bpsAmount(regime, bfc), 'UYU')}`,
+                        text.bpsOption(formatMoney(bpsAmount(regime, bfc), 'UYU', locale), i === 0),
                       ] as const,
                   )}
                   onChange={(bfc) => form.bpsCategory.set(Number(bfc))}
@@ -224,31 +334,27 @@ export default function MoreDetails({ form, errorId }: MoreDetailsProps) {
           {!isSas && (
             <>
               <PhraseSelect
-                label="Título universitario o terciario"
+                label={text.degreeLabel}
                 value={hasDegree ? 'yes' : 'no'}
-                options={yesNo('No tengo', 'Tengo')}
+                options={yesNo(text.have)}
                 onChange={(value) => updateFamily({ graduationYear: value === 'yes' ? '' : 0 })}
               />{' '}
-              título universitario o terciario
+              {text.degree}
               {hasDegree && (
                 <>
-                  : me recibí en{' '}
+                  {text.graduated}{' '}
                   <PhraseInput
-                    label="Año de egreso"
+                    label={text.yearLabel}
                     inputMode="numeric"
                     value={String(family.graduationYear)}
                     onChange={(graduationYear) => updateFamily({ graduationYear })}
                     errorId={errorId('graduationYear')}
                   />{' '}
-                  de una carrera{' '}
+                  {text.career}{' '}
                   <PhraseSelect<CareerDuration>
-                    label="Duración de la carrera"
+                    label={text.careerLabel}
                     value={family.careerDuration}
-                    options={[
-                      ['under4', 'de menos de 4 años'],
-                      ['fourPlus', 'de 4 años o más'],
-                      ['udelar5plus', 'de 5 años o más de UdelaR'],
-                    ]}
+                    options={text.careers as [CareerDuration, string][]}
                     onChange={(careerDuration) => updateFamily({ careerDuration })}
                   />
                 </>
@@ -256,14 +362,14 @@ export default function MoreDetails({ form, errorId }: MoreDetailsProps) {
               .{' '}
             </>
           )}
-          La BPC vale{' '}
+          {text.bpcIs}{' '}
           <span className="whitespace-nowrap">
             ${' '}
             <PhraseInput
-              label="Valor de la BPC, en pesos"
+              label={text.bpcLabel}
               value={form.bpc.value}
               onChange={form.bpc.set}
-              placeholder={formatNumber(DEFAULT_BPC_2026)}
+              placeholder={formatNumber(DEFAULT_BPC_2026, locale)}
               errorId={errorId('bpc')}
             />
             .

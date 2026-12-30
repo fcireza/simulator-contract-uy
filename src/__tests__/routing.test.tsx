@@ -25,7 +25,7 @@ describe('routing', () => {
 
     expect(notPrevented).toBe(false);
     expect(window.location.pathname).toBe('/guia');
-    expect(heading()).toBe('Guía del Contractor IT');
+    expect(heading()).toBe('Guía para contractors IT en Uruguay');
     expect(navLink('Guía').getAttribute('aria-current')).toBe('page');
     expect(navLink('Simulador').hasAttribute('aria-current')).toBe(false);
     expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
@@ -57,7 +57,7 @@ describe('routing', () => {
     await waitFor(() =>
       expect(heading()).toBe('Contanos tu caso y mirá cuánto te queda como contractor IT en Uruguay'),
     );
-    expect(document.title).toContain('Simulador');
+    expect(document.title).toBe('Calculadora de ingreso neto para contractors IT en Uruguay');
 
     act(() => window.history.forward());
     await waitFor(() => expect(heading()).toBe('Acerca del Simulador'));

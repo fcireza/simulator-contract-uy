@@ -2,7 +2,9 @@ import { useState } from 'react';
 import usePersistedState, { clearAllPersisted } from './usePersistedState';
 import { useExchangeRate } from './useExchangeRate';
 import { parseNumber, parseRate } from '../utils/parseNumber';
-import { formatRate } from '../utils/format';
+import { formatNumber, formatRate } from '../utils/format';
+import { useLocale } from '../routing/router';
+import type { Locale } from '../seo/routes';
 import {
   BFC_CATEGORIES,
   CAJA_NOTIONAL_SALARIES,
@@ -58,9 +60,35 @@ const oneOf =
   <T>(...options: readonly T[]) =>
   (stored: unknown) =>
     options.includes(stored as T) ? (stored as T) : undefined;
-const readText = (stored: unknown) => (typeof stored === 'string' ? stored : undefined);
 const readFlag = (stored: unknown) => (typeof stored === 'boolean' ? stored : undefined);
 const readCurrency = oneOf<Currency>('USD', 'UYU');
+
+/** An amount stored in the format of the other language is shown in the one of the page */
+const readAmountText = (locale: Locale) => (stored: unknown) => {
+  if (typeof stored !== 'string') return undefined;
+  const value = parseNumber(stored);
+  const other = locale === 'es' ? 'en' : 'es';
+  return value !== null && formatNumber(value, other) === stored ? formatNumber(value, locale) : stored;
+};
+
+const ERRORS = {
+  es: {
+    rate: 'Ingresá un tipo de cambio mayor que cero',
+    amount: 'Ingresá un monto mayor que cero',
+    bpc: 'Ingresá una BPC mayor que cero',
+    cost: 'Ingresá un costo válido (0 o más)',
+    count: `Ingresá una cantidad entre 0 y ${MAX_CHILDREN}`,
+    year: (currentYear: number) => `Ingresá un año entre ${FIRST_GRADUATION_YEAR} y ${currentYear}`,
+  },
+  en: {
+    rate: 'Enter an exchange rate greater than zero',
+    amount: 'Enter an amount greater than zero',
+    bpc: 'Enter a BPC greater than zero',
+    cost: 'Enter a valid cost (0 or more)',
+    count: `Enter a number from 0 to ${MAX_CHILDREN}`,
+    year: (currentYear: number) => `Enter a year from ${FIRST_GRADUATION_YEAR} to ${currentYear}`,
+  },
+};
 
 function readFamily(stored: unknown): FamilyForm | undefined {
   if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) return undefined;
@@ -78,8 +106,8 @@ function useField<T>(storageKey: string, initial: T, read: (stored: unknown) => 
   return { value, set, reset: () => set(initial) };
 }
 
-function useAmountField(textKey: string, currencyKey: string, initial: string): Field<Amount> {
-  const text = useField(textKey, initial, readText);
+function useAmountField(textKey: string, currencyKey: string, initial: string, locale: Locale): Field<Amount> {
+  const text = useField(textKey, initial, readAmountText(locale));
   const currency = useField<Currency>(currencyKey, 'USD', readCurrency);
   return {
     value: { text: text.value, currency: currency.value },
@@ -96,20 +124,22 @@ function useAmountField(textKey: string, currencyKey: string, initial: string): 
 
 /** The one owner of the simulation state shared by the normal and reverse modes */
 export function useSimulationForm() {
+  const locale = useLocale();
+  const readCost = readAmountText(locale);
   const fetched = useExchangeRate(DEFAULT_EXCHANGE_RATE);
   // Null until the user edits the rate, so that it follows the fetched one
   const [editedRate, setEditedRate] = useState<string | null>(null);
 
   const fields = {
     currency: useField<Currency>('simulator-currency', 'USD', readCurrency),
-    income: useAmountField('simulator-incomeUsd', 'simulator-incomeCurrency', '3.000'),
-    target: useAmountField('simulator-targetNetUsd', 'simulator-targetCurrency', '2.000'),
+    income: useAmountField('simulator-incomeUsd', 'simulator-incomeCurrency', formatNumber(3000, locale), locale),
+    target: useAmountField('simulator-targetNetUsd', 'simulator-targetCurrency', formatNumber(2000, locale), locale),
     regime: useField<TaxRegime>(
       'simulator-regime',
       'unipersonal',
       oneOf<TaxRegime>('unipersonal', 'sas-con-caja', 'sas-sin-caja'),
     ),
-    bpc: useField('simulator-bpc', '', readText),
+    bpc: useField('simulator-bpc', '', readCost),
     clientType: useField<'local' | 'exterior'>('simulator-clientType', 'exterior', oneOf('local', 'exterior')),
     bpsCategory: useField<number>('simulator-bpsCategory', UNIPERSONAL_MIN_BFC, oneOf<number>(...BFC_CATEGORIES)),
     cajaCategory: useField<number>(
@@ -123,18 +153,19 @@ export function useSimulationForm() {
     useAccountant: useField('simulator-useAccountant', false, readFlag),
     useEscribana: useField('simulator-useEscribana', false, readFlag),
     useFacturacion: useField('simulator-useFacturacion', false, readFlag),
-    accountantCost: useField('simulator-accountantCost', '5.000', readText),
-    escribanaCost: useField('simulator-escribanaCost', '8.000', readText),
-    facturacionCost: useField('simulator-facturacionCost', '3.000', readText),
+    accountantCost: useField('simulator-accountantCost', formatNumber(5000, locale), readCost),
+    escribanaCost: useField('simulator-escribanaCost', formatNumber(8000, locale), readCost),
+    facturacionCost: useField('simulator-facturacionCost', formatNumber(3000, locale), readCost),
   };
 
   return {
     ...fields,
+    locale,
     rate: {
-      value: editedRate ?? formatRate(fetched.rate),
+      value: editedRate ?? formatRate(fetched.rate, locale),
       set: setEditedRate,
       /** The fetched rate, or the default one when it could not be fetched */
-      today: formatRate(fetched.rate),
+      today: formatRate(fetched.rate, locale),
       restore: () => setEditedRate(null),
       edited: editedRate !== null,
       loading: fetched.loading,
@@ -173,6 +204,7 @@ export type SimulationRequest =
 export function buildRequest(form: SimulationForm, mode: Mode, currentYear: number): SimulationRequest {
   const errors: FormErrors = {};
   const regime = form.regime.value;
+  const messages = ERRORS[form.locale];
   const isSas = regime !== 'unipersonal';
 
   const positive = (name: FieldName, text: string, message: string, parse = parseNumber) => {
@@ -181,15 +213,15 @@ export function buildRequest(form: SimulationForm, mode: Mode, currentYear: numb
     return value ?? 0;
   };
 
-  const exchangeRate = positive('rate', form.rate.value, 'Ingresá un tipo de cambio mayor que cero', parseRate);
+  const exchangeRate = positive('rate', form.rate.value, messages.rate, parseRate);
   const amount = mode === 'normal' ? form.income.value : form.target.value;
-  const typed = positive('amount', amount.text, 'Ingresá un monto mayor que cero');
-  const bpc = form.bpc.value.trim() ? positive('bpc', form.bpc.value, 'Ingresá una BPC mayor que cero') : undefined;
+  const typed = positive('amount', amount.text, messages.amount);
+  const bpc = form.bpc.value.trim() ? positive('bpc', form.bpc.value, messages.bpc) : undefined;
 
   const cost = (name: FieldName, used: boolean, text: string) => {
     if (!used) return undefined;
     const value = parseNumber(text);
-    if (value === null || value > MAX_AMOUNT) errors[name] = 'Ingresá un costo válido (0 o más)';
+    if (value === null || value > MAX_AMOUNT) errors[name] = messages.cost;
     return value ?? 0;
   };
   const useEscribana = isSas && form.useEscribana.value;
@@ -211,13 +243,7 @@ export function buildRequest(form: SimulationForm, mode: Mode, currentYear: numb
     return 0;
   };
   const count = (name: 'childrenCount' | 'disabledChildrenCount') =>
-    integer(
-      name,
-      form.family.value[name],
-      regime !== 'sas-con-caja',
-      (n) => n <= MAX_CHILDREN,
-      `Ingresá una cantidad entre 0 y ${MAX_CHILDREN}`,
-    );
+    integer(name, form.family.value[name], regime !== 'sas-con-caja', (n) => n <= MAX_CHILDREN, messages.count);
   const family: FamilySituation = {
     hasSpouse: form.family.value.hasSpouse,
     childrenCount: count('childrenCount'),
@@ -227,7 +253,7 @@ export function buildRequest(form: SimulationForm, mode: Mode, currentYear: numb
       form.family.value.graduationYear,
       !isSas,
       (year) => year >= FIRST_GRADUATION_YEAR && year <= currentYear,
-      `Ingresá un año entre ${FIRST_GRADUATION_YEAR} y ${currentYear}`,
+      messages.year(currentYear),
     ),
     careerDuration: form.family.value.careerDuration,
   };

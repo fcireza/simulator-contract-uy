@@ -20,10 +20,12 @@ Español | [English](README.en.md)
 <p align="center"><img src="doc/images/simulador.png" alt="El simulador: una frase para completar con tu caso y un recibo con cada aporte, los impuestos y lo que te queda" width="760"></p>
 
 <p align="center">
-  <a href="https://simulator-contract-uy.vercel.app"><b>Abrir el simulador</b></a> · <a href="https://simulator-contract-uy.vercel.app/guia">Leer la guía</a> · <a href="https://github.com/fcireza/simulator-contract-uy/issues/new?template=error.md">Avisar de un error</a>
+  <a href="https://simulator-contract-uy.vercel.app"><b>Abrir el simulador</b></a> · <a href="https://simulator-contract-uy.vercel.app/guia">Leer la guía</a> · <a href="https://simulator-contract-uy.vercel.app/unipersonal-vs-sas">Unipersonal vs SAS</a> · <a href="https://simulator-contract-uy.vercel.app/irpf-para-contractors">IRPF para contractors</a> · <a href="https://github.com/fcireza/simulator-contract-uy/issues/new?template=error.md">Avisar de un error</a>
 </p>
 
 > Los resultados son estimaciones y no reemplazan a un contador. Mirá las [limitaciones](#limitaciones).
+
+El sitio está en español y en [inglés](https://simulator-contract-uy.vercel.app/en).
 
 ## Instalación rápida
 
@@ -102,6 +104,10 @@ VITE_DONATION_URL=https://example.com/donar npm run dev
 ### Actualizar los valores del año
 
 BPC, BFC, CPE, tasas y categorías están en [`src/data/taxParameters.ts`](src/data/taxParameters.ts). Cambialos ahí junto con `TAX_YEAR` y ajustá los valores esperados de los tests. Actualizá también la fecha de la guía: `GUIDE_UPDATED` en [`src/seo/routes.ts`](src/seo/routes.ts) y `lastmod` en [`public/sitemap.xml`](public/sitemap.xml).
+
+### Páginas e idiomas
+
+Las direcciones, títulos y descripciones están en [`src/seo/routes.ts`](src/seo/routes.ts), y el idioma sale de la dirección. Una página nueva lleva su versión en español y en inglés, y las dos van en [`public/sitemap.xml`](public/sitemap.xml). Si cambiás un texto de la guía, cambialo en [`guideData.ts`](src/data/guideData.ts) y en [`guideData.en.ts`](src/data/guideData.en.ts).
 
 ### Versiones
 

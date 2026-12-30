@@ -8,7 +8,9 @@ import {
   ROUTE_PATHS,
   ROUTES,
   canonicalUrl,
+  TOPICS_PUBLISHED,
   getHeadTags,
+  pathFor,
   renderHead,
   type RoutePath,
 } from '../seo/routes';
@@ -29,11 +31,20 @@ it('redirects trailing slashes and caches the hashed assets for a year', () => {
   ]);
 });
 
-it('dates only the guide in the sitemap, with the date of its content', () => {
+it('dates the guide and topic pages in the sitemap, with the date of their content', () => {
   const entries = [...publicFile('sitemap.xml').matchAll(/<url>(.*?)<\/url>/g)].map((match) => match[1]);
 
   expect(entries.filter((entry) => entry.includes('<lastmod>'))).toEqual([
-    `<loc>${canonicalUrl('/guia')}</loc><lastmod>${GUIDE_UPDATED}</lastmod>`,
+    ...(
+      [
+        '/guia',
+        '/unipersonal-vs-sas',
+        '/irpf-para-contractors',
+        '/en/guide',
+        '/en/unipersonal-vs-sas',
+        '/en/irpf-for-contractors',
+      ] as const
+    ).map((path) => `<loc>${canonicalUrl(path)}</loc><lastmod>${GUIDE_UPDATED}</lastmod>`),
   ]);
 });
 
@@ -88,14 +99,25 @@ describe('structured data', () => {
 });
 
 describe('route metadata', () => {
-  it('covers the three routes with unique title, description and canonical', () => {
-    expect(ROUTE_PATHS).toEqual(['/', '/guia', '/acerca']);
+  it('covers the ten routes with unique title, description and canonical', () => {
+    expect(ROUTE_PATHS).toEqual([
+      '/',
+      '/guia',
+      '/unipersonal-vs-sas',
+      '/irpf-para-contractors',
+      '/acerca',
+      '/en',
+      '/en/guide',
+      '/en/unipersonal-vs-sas',
+      '/en/irpf-for-contractors',
+      '/en/about',
+    ]);
     for (const values of [
       ROUTE_PATHS.map((path) => ROUTES[path].title),
       ROUTE_PATHS.map((path) => ROUTES[path].description),
       ROUTE_PATHS.map(canonicalUrl),
     ]) {
-      expect(new Set(values).size).toBe(3);
+      expect(new Set(values).size).toBe(10);
     }
     for (const path of ROUTE_PATHS) expect(ROUTES[path].title).not.toMatch(/20\d\d/);
   });
@@ -127,5 +149,61 @@ describe('route metadata', () => {
 
     expect(urls).toEqual(ROUTE_PATHS.map(canonicalUrl));
     expect(publicFile('robots.txt')).toContain('Sitemap: https://simulator-contract-uy.vercel.app/sitemap.xml');
+  });
+});
+
+describe('languages (S4)', () => {
+  const alternates = (path: RoutePath) =>
+    Object.fromEntries(
+      getHeadTags(path)
+        .filter((tag) => tag.attributes.rel === 'alternate')
+        .map((tag) => [tag.attributes.hreflang, tag.attributes.href]),
+    );
+
+  it.each(ROUTE_PATHS)('pairs %s with the same page in both languages, reciprocally', (path) => {
+    const { page, locale } = ROUTES[path];
+    const links = alternates(path);
+
+    expect(links).toEqual({
+      es: canonicalUrl(pathFor(page, 'es')),
+      en: canonicalUrl(pathFor(page, 'en')),
+      'x-default': canonicalUrl(pathFor(page, 'es')),
+    });
+    expect(links[locale]).toBe(canonicalUrl(path));
+    expect(alternates(pathFor(page, locale === 'es' ? 'en' : 'es'))).toEqual(links);
+    expect(renderHead(path)).toContain(`<link hreflang="en" rel="alternate" href="${links.en}" />`);
+  });
+
+  it.each(ROUTE_PATHS)('declares the language of %s', (path) => {
+    const english = path === '/en' || path.startsWith('/en/');
+    const head = renderHead(path);
+
+    expect(ROUTES[path].locale).toBe(english ? 'en' : 'es');
+    expect(head).toContain(`<meta property="og:locale" content="${english ? 'en_US' : 'es_UY'}" />`);
+    if (head.includes('ld+json')) expect(head).toContain(`"inLanguage":"${english ? 'en' : 'es-UY'}"`);
+  });
+
+  it.each([
+    ['/unipersonal-vs-sas', TOPICS_PUBLISHED],
+    ['/irpf-para-contractors', TOPICS_PUBLISHED],
+    ['/en/guide', TOPICS_PUBLISHED],
+    ['/en/unipersonal-vs-sas', TOPICS_PUBLISHED],
+    ['/en/irpf-for-contractors', TOPICS_PUBLISHED],
+  ] as const)('describes %s as an article', (path, published) => {
+    const [, json] = /<script type="application\/ld\+json">(.*?)<\/script>/.exec(renderHead(path))!;
+
+    expect(published).toBe('2026-12-30');
+    expect(JSON.parse(json)).toMatchObject({
+      '@type': 'Article',
+      mainEntityOfPage: canonicalUrl(path),
+      headline: ROUTES[path].title,
+      datePublished: published,
+      dateModified: GUIDE_UPDATED,
+    });
+  });
+
+  it('describes the English home as site and application, and nothing on the English about page', () => {
+    expect(renderHead('/en')).toContain('"@type":"WebApplication"');
+    expect(renderHead('/en/about')).not.toContain('ld+json');
   });
 });

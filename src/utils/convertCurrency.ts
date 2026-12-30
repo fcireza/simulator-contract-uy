@@ -1,3 +1,4 @@
+import type { Locale } from '../seo/routes';
 import { formatNumber } from './format';
 import { parseNumber, parseRate } from './parseNumber';
 
@@ -20,8 +21,18 @@ export function convertCurrency(value: number, rate: number, direction: 'toUYU' 
 
 type Currency = 'USD' | 'UYU';
 
+const RATE_ERROR: Record<Locale, (currency: Currency) => string> = {
+  es: (currency) => `No se puede convertir a ${currency}: tipo de cambio inválido`,
+  en: (currency) => `Cannot convert to ${currency}: invalid exchange rate`,
+};
+
 /** Text of an amount in the currency on screen, converted when it was typed in the other one */
-export function amountIn(amount: { text: string; currency: Currency }, currency: Currency, rate: string) {
+export function amountIn(
+  amount: { text: string; currency: Currency },
+  currency: Currency,
+  rate: string,
+  locale: Locale,
+) {
   const rateValue = parseRate(rate) ?? 0;
   const typed = parseNumber(amount.text);
   const converted =
@@ -29,10 +40,8 @@ export function amountIn(amount: { text: string; currency: Currency }, currency:
       ? convertCurrency(typed, rateValue, currency === 'UYU' ? 'toUYU' : 'toUSD')
       : NaN;
   return {
-    text: Number.isNaN(converted) ? amount.text : formatNumber(converted),
+    text: Number.isNaN(converted) ? amount.text : formatNumber(converted, locale),
     error:
-      rateValue <= 0 && (currency === 'UYU' || amount.currency !== currency)
-        ? `No se puede convertir a ${currency}: tipo de cambio inválido`
-        : undefined,
+      rateValue <= 0 && (currency === 'UYU' || amount.currency !== currency) ? RATE_ERROR[locale](currency) : undefined,
   };
 }

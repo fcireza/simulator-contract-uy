@@ -5,7 +5,7 @@ import { Analytics } from '@vercel/analytics/react';
 import App from './App';
 import type { RoutePath } from './seo/routes';
 
-export { ROUTE_PATHS, renderHead } from './seo/routes';
+export { HTML_LANG, ROUTE_PATHS, ROUTES, renderHead } from './seo/routes';
 
 export function render(path: RoutePath): string {
   return renderToString(

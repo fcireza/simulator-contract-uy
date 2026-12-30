@@ -1,6 +1,6 @@
 # Manual de usuario
 
-El simulador estima cuánto te queda por mes como contractor IT en Uruguay después de aportes e impuestos. Tiene tres páginas: **Simulador** (`/`), **Guía Contractor** (`/guia`) y **Acerca** (`/acerca`).
+El simulador estima cuánto te queda por mes como contractor IT en Uruguay después de aportes e impuestos. Tiene cinco páginas: **Simulador** (`/`), **Guía** (`/guia`), **Unipersonal vs SAS** (`/unipersonal-vs-sas`), **IRPF para contractors** (`/irpf-para-contractors`) y **Acerca** (`/acerca`). Todas están también en inglés, bajo `/en`: el botón **EN** del encabezado cambia de idioma.
 
 ## Simular
 

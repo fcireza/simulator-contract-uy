@@ -1,32 +1,59 @@
 import { useId } from 'react';
 import Tooltip from '../ui/Tooltip';
 import type { Currency, SimulationForm } from '../../hooks/useSimulationForm';
+import type { Locale } from '../../seo/routes';
 
-const CURRENCIES: [Currency, symbol: string, name: string][] = [
-  ['USD', 'US$', 'dólares'],
-  ['UYU', '$', 'pesos'],
-];
+const TEXT = {
+  es: {
+    currencies: [
+      ['USD', 'US$', 'dólares'],
+      ['UYU', '$', 'pesos'],
+    ],
+    source:
+      'Es la cotización de referencia de ExchangeRate-API. Se actualiza una vez por día y la traemos cada vez que abrís la página. Si usás otra, escribila.',
+    loading: (today: string) => `buscando la de hoy, por ahora ${today} por defecto`,
+    failed: (today: string) => `No se pudo obtener la cotización: usamos ${today} por defecto.`,
+    today: 'cotización de hoy',
+    legend: 'Ver los montos en',
+    dollar: '1 dólar = $',
+    where: 'De dónde sale la cotización',
+    restore: 'volver a',
+  },
+  en: {
+    currencies: [
+      ['USD', 'US$', 'dollars'],
+      ['UYU', '$', 'pesos'],
+    ],
+    source:
+      'This is the ExchangeRate-API reference rate. It updates once a day and we fetch it every time you open the page. If you use another one, type it.',
+    loading: (today: string) => `getting today’s rate, using ${today} by default for now`,
+    failed: (today: string) => `Could not get the rate: we use ${today} by default.`,
+    today: 'today’s rate',
+    legend: 'Show amounts in',
+    dollar: '1 dollar = $',
+    where: 'Where the rate comes from',
+    restore: 'back to',
+  },
+} satisfies Record<string, { currencies: [Currency, string, string][] } & Record<string, unknown>>;
 
-const RATE_SOURCE =
-  'Es la cotización de referencia de ExchangeRate-API. Se actualiza una vez por día y la traemos cada vez que abrís la página. Si usás otra, escribila.';
-
-function rateStatus({ edited, loading, error, today }: SimulationForm['rate']) {
+function rateStatus({ edited, loading, error, today }: SimulationForm['rate'], text: (typeof TEXT)[Locale]) {
   if (edited) return null;
-  if (loading) return `buscando la de hoy, por ahora ${today} por defecto`;
-  if (error) return `No se pudo obtener la cotización: usamos ${today} por defecto.`;
-  return 'cotización de hoy';
+  if (loading) return text.loading(today);
+  if (error) return text.failed(today);
+  return text.today;
 }
 
 /** The currency the amounts are seen in, and the exchange rate */
 export default function CurrencyBar({ form, errorId }: { form: SimulationForm; errorId?: string }) {
   const id = useId();
   const { rate, currency } = form;
+  const text = TEXT[form.locale];
 
   return (
     <div className="mt-4 flex items-start gap-x-1.5 md:flex-wrap md:items-center md:justify-center md:gap-x-6 md:gap-y-2">
       <fieldset className="flex shrink-0 rounded-full bg-surface p-0.5 md:p-1">
-        <legend className="sr-only">Ver los montos en</legend>
-        {CURRENCIES.map(([value, symbol, name]) => (
+        <legend className="sr-only">{text.legend}</legend>
+        {(text.currencies as [Currency, string, string][]).map(([value, symbol, name]) => (
           <label key={value} className="relative">
             <input
               type="radio"
@@ -49,7 +76,7 @@ export default function CurrencyBar({ form, errorId }: { form: SimulationForm; e
           htmlFor={`${id}-rate`}
           className="text-sm font-semibold whitespace-nowrap text-muted md:text-base dark:text-ink"
         >
-          1 dólar = $
+          {text.dollar}
         </label>
         <input
           id={`${id}-rate`}
@@ -65,10 +92,10 @@ export default function CurrencyBar({ form, errorId }: { form: SimulationForm; e
         <small
           className={`text-sm text-muted ${rate.error && !rate.edited ? 'max-md:order-1 max-md:w-full' : 'max-md:sr-only'}`}
         >
-          {rateStatus(rate)}
+          {rateStatus(rate, text)}
         </small>
         <span className="-mx-1.5 inline-flex md:mx-0">
-          <Tooltip label="De dónde sale la cotización" content={RATE_SOURCE}>
+          <Tooltip label={text.where} content={text.source}>
             <span
               aria-hidden="true"
               className="grid size-6 place-items-center rounded-full border-2 border-edge text-sm font-bold"
@@ -83,7 +110,7 @@ export default function CurrencyBar({ form, errorId }: { form: SimulationForm; e
             onClick={rate.restore}
             className="min-h-11 cursor-pointer text-sm text-muted underline max-md:order-1 underline-offset-4 focus-visible:outline-3 focus-visible:outline-ink"
           >
-            volver a {rate.today}
+            {text.restore} {rate.today}
           </button>
         )}
       </div>

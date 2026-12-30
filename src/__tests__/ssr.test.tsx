@@ -8,7 +8,7 @@ const h1s = (html: string) => [...html.matchAll(/<h1[^>]*>(.*?)<\/h1>/g)].map((m
 describe('server render', () => {
   it.each([
     ['/', 'Contanos tu caso y mirá cuánto te queda como contractor IT en Uruguay'],
-    ['/guia', 'Guía del Contractor IT'],
+    ['/guia', 'Guía para contractors IT en Uruguay'],
     ['/acerca', 'Acerca del Simulador'],
   ] as const)('renders %s with one h1 and without browser globals', (path, title) => {
     expect(typeof window).toBe('undefined');

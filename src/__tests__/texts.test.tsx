@@ -39,12 +39,15 @@ describe('texts match S2-S9', () => {
     expect(guide()).not.toMatch(pattern);
   });
 
-  it.each(['/guia', '/acerca'])('%s has no wrong claim', async (path) => {
-    window.history.replaceState(null, '', path);
-    await renderApp();
+  it.each(['/guia', '/acerca', '/unipersonal-vs-sas', '/irpf-para-contractors'])(
+    '%s has no wrong claim',
+    async (path) => {
+      window.history.replaceState(null, '', path);
+      await renderApp();
 
-    for (const pattern of WRONG) expect(text()).not.toMatch(pattern);
-  });
+      for (const pattern of WRONG) expect(text()).not.toMatch(pattern);
+    },
+  );
 
   it('the guide states the monthly child deduction and the FRL', async () => {
     window.history.replaceState(null, '', '/guia');
