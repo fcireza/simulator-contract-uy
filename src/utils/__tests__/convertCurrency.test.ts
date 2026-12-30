@@ -71,11 +71,11 @@ describe('convertCurrency', () => {
 
 describe('amountIn', () => {
   it('keeps the text in the currency it was typed in', () => {
-    expect(amountIn({ text: '5.000', currency: 'USD' }, 'USD', '40').text).toBe('5.000');
+    expect(amountIn({ text: '5.000', currency: 'USD' }, 'USD', '40', 'es').text).toBe('5.000');
   });
 
   it('writes a conversion in es-UY', () => {
-    expect(amountIn({ text: '3000', currency: 'USD' }, 'UYU', '41,46').text).toBe('124.380');
-    expect(amountIn({ text: '100', currency: 'UYU' }, 'USD', '41,46').text).toBe('2,41');
+    expect(amountIn({ text: '3000', currency: 'USD' }, 'UYU', '41,46', 'es').text).toBe('124.380');
+    expect(amountIn({ text: '100', currency: 'UYU' }, 'USD', '41,46', 'es').text).toBe('2,41');
   });
 });

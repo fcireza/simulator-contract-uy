@@ -11,6 +11,21 @@ import { formatMoney } from '../utils/format';
 
 const ANNOUNCEMENT_DELAY_MS = 800;
 
+const TEXT = {
+  es: {
+    h1: 'Contanos tu caso y mirá cuánto te queda como contractor IT en Uruguay',
+    perMonth: 'por mes',
+    outdated: `Los valores usados son de ${TAX_YEAR} (BPC, BFC, CPE y tasas). Confirmá los vigentes antes de decidir.`,
+    clear: 'Empezar de nuevo',
+  },
+  en: {
+    h1: 'Tell us your case and see what you keep as an IT contractor in Uruguay',
+    perMonth: 'a month',
+    outdated: `The values used are from ${TAX_YEAR} (BPC, BFC, CPE and rates). Check the current ones before deciding.`,
+    clear: 'Start over',
+  },
+};
+
 /** The message once it has stopped changing, so that it is not read on every keystroke */
 function useSettled(message: string) {
   const [settled, setSettled] = useState('');
@@ -30,12 +45,14 @@ export default function Simulators() {
   const request = buildRequest(form, mode, currentYear);
   const simulation = simulate(request, mode);
   const currency = form.currency.value;
+  const { locale } = form;
+  const text = TEXT[locale];
 
   let announcement = '';
   if (simulation) {
     const { leadUyu, rate } = simulation;
     const lead = Math.round(currency === 'USD' ? leadUyu / rate : leadUyu);
-    announcement = `${LEAD_LABEL[mode]} ${formatMoney(lead, currency)} por mes`;
+    announcement = `${LEAD_LABEL[locale][mode]} ${formatMoney(lead, currency, locale)} ${text.perMonth}`;
   }
   const announced = useSettled(announcement);
 
@@ -46,13 +63,11 @@ export default function Simulators() {
 
   return (
     <>
-      <h1 className="sr-only">Contanos tu caso y mirá cuánto te queda como contractor IT en Uruguay</h1>
+      <h1 className="sr-only">{text.h1}</h1>
       <CasePhrase form={form} mode={mode} onModeChange={setMode} errors={request.errors} />
 
       {currentYear > TAX_YEAR && (
-        <p className="mx-auto mb-4 max-w-[62ch] text-center text-sm font-semibold text-down">
-          Los valores usados son de {TAX_YEAR} (BPC, BFC, CPE y tasas). Confirmá los vigentes antes de decidir.
-        </p>
+        <p className="mx-auto mb-4 max-w-[62ch] text-center text-sm font-semibold text-down">{text.outdated}</p>
       )}
 
       {simulation && (
@@ -75,7 +90,7 @@ export default function Simulators() {
           }}
           className="min-h-11 cursor-pointer text-[15px] text-muted underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-ink"
         >
-          Empezar de nuevo
+          {text.clear}
         </button>
       </p>
 

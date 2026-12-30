@@ -1,20 +1,49 @@
 import type { Currency } from '../../hooks/useSimulationForm';
 import type { TaxCalculationResult } from '../../utils/taxCalculator';
+import type { Locale } from '../../seo/routes';
+
+const LABELS = {
+  es: {
+    bps: 'Jubilación (BPS)',
+    caja: 'Caja Profesional',
+    fonasa: 'Salud (FONASA)',
+    irpf: 'IRPF',
+    iraeExempt: 'IRAE, exonerado',
+    irae: 'IRAE',
+    dividends: 'IRPF por dividendos',
+    fondo: 'Fondo de Solidaridad',
+    accountant: 'Contador',
+    invoicing: 'Facturación electrónica',
+  },
+  en: {
+    bps: 'Retirement (BPS)',
+    caja: 'Caja Profesional',
+    fonasa: 'Health (FONASA)',
+    irpf: 'IRPF',
+    iraeExempt: 'IRAE, exempt',
+    irae: 'IRAE',
+    dividends: 'IRPF on dividends',
+    fondo: 'Fondo de Solidaridad',
+    accountant: 'Accountant',
+    invoicing: 'E-invoicing',
+  },
+};
 
 /** A result in the currency on screen, with lines that add up to the total after rounding */
-export function buildReceipt(result: TaxCalculationResult, currency: Currency, rate: number) {
+export function buildReceipt(result: TaxCalculationResult, currency: Currency, rate: number, locale: Locale) {
+  const label = LABELS[locale];
   const shown = (uyu: number) => Math.round(currency === 'USD' ? uyu / rate : uyu);
   const exempt = result.iraeExemptionApplied === 'full';
   const costs = [
-    { label: 'Jubilación (BPS)', amount: result.bpsAmount ?? 0 },
-    { label: 'Caja Profesional', amount: result.cajaProfesional },
-    { label: 'Salud (FONASA)', amount: result.fonasaAmount ?? 0 },
-    { label: 'IRPF', amount: result.irpf },
-    { label: exempt ? 'IRAE, exonerado' : 'IRAE', amount: result.irae, keep: exempt },
-    { label: 'IRPF por dividendos', amount: result.dividendTax },
-    { label: 'Fondo de Solidaridad', amount: result.fondoSolidaridad },
-    { label: 'Contador', amount: result.accountantCost },
-    { label: 'Facturación electrónica', amount: result.facturacionCost },
+    { label: label.bps, amount: result.bpsAmount ?? 0 },
+    { label: label.caja, amount: result.cajaProfesional },
+    { label: label.fonasa, amount: result.fonasaAmount ?? 0 },
+    { label: label.irpf, amount: result.irpf },
+    { label: exempt ? label.iraeExempt : label.irae, amount: result.irae, keep: exempt },
+    { label: label.dividends, amount: result.dividendTax },
+    { label: label.fondo, amount: result.fondoSolidaridad },
+    { label: label.accountant, amount: result.accountantCost },
+    { label: label.invoicing, amount: result.facturacionCost },
   ].filter((line) => line.amount > 0 || line.keep);
 
   const gross = shown(result.incomeUyu);

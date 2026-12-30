@@ -23,7 +23,7 @@ import {
   VAT_RATE,
 } from './taxParameters';
 import { calculateNet, compareRegimes, type TaxCalculationInput, type TaxRegime } from '../utils/taxCalculator';
-import { formatPercent as percent, formatPesos as pesos } from '../utils/format';
+import { formatMoney, formatPercent, formatPesos } from '../utils/format';
 
 export type { TaxRegime };
 
@@ -71,8 +71,12 @@ export interface GuideSection {
 // EXAMPLES — computed by the engine
 // ============================================
 
-const EXAMPLE_RATE = 40;
-const EXAMPLE_INPUT: Omit<TaxCalculationInput, 'incomeUsd' | 'regime'> = {
+const percent = (ratio: number) => formatPercent(ratio, 'es');
+const pesos = (amount: number) => formatPesos(amount, 'es');
+
+export const EXAMPLE_RATE = 40;
+export const EXAMPLE_INCOMES = [3000, 5000, 8000];
+export const EXAMPLE_INPUT: Omit<TaxCalculationInput, 'incomeUsd' | 'regime'> = {
   exchangeRate: EXAMPLE_RATE,
   clientType: 'exterior',
   useAccountant: false,
@@ -83,11 +87,20 @@ const EXAMPLE_INPUT: Omit<TaxCalculationInput, 'incomeUsd' | 'regime'> = {
 const example = (incomeUsd: number, input: Partial<TaxCalculationInput> = {}) =>
   calculateNet({ ...EXAMPLE_INPUT, regime: 'unipersonal', incomeUsd, ...input });
 
+/** The engine results quoted in the texts of both languages */
+export const exampleFigures = {
+  unipersonalRetirement: example(1).bpsAmount!,
+  sasRetirement: example(1, { regime: 'sas-sin-caja' }).bpsAmount!,
+  caja: example(1, { regime: 'sas-con-caja' }).cajaProfesional,
+  family: example(5000, { family: { hasSpouse: true, childrenCount: 2, disabledChildrenCount: 0, graduationYear: 0 } }),
+  /** Monthly net of each regime, in the order of comparisonColumns */
+  nets: EXAMPLE_INCOMES.map((incomeUsd) => compareRegimes({ ...EXAMPLE_INPUT, incomeUsd }).map((r) => r.netUyu)),
+};
+
 const RETIREMENT_RATE = BPS.retirementRate + BPS.frlRate;
-const retirement = (input: Partial<TaxCalculationInput>) => pesos(example(1, input).bpsAmount!);
-const unipersonalRetirement = retirement({});
-const sasRetirement = retirement({ regime: 'sas-sin-caja' });
-const caja = pesos(example(1, { regime: 'sas-con-caja' }).cajaProfesional);
+const unipersonalRetirement = pesos(exampleFigures.unipersonalRetirement);
+const sasRetirement = pesos(exampleFigures.sasRetirement);
+const caja = pesos(exampleFigures.caja);
 
 const notionalShare = percent(NOTIONAL_INCOME_SHARE);
 const retirementText = `${percent(BPS.retirementRate)} + ${percent(BPS.frlRate)} FRL`;
@@ -214,9 +227,9 @@ export interface IncomeExample {
 
 export const incomeExamplesNote = `Neto mensual con dólar a $${EXAMPLE_RATE}, cliente del exterior, sin familia a cargo, sin gastos, categorías por defecto y sin exoneración de IRAE (${TAX_YEAR}). Las cifras de SAS y Caja son estimaciones a confirmar con un contador.`;
 
-export const incomeRules: IncomeExample[] = [3000, 5000, 8000].map((incomeUsd) => ({
-  incomeRange: `US$ ${incomeUsd.toLocaleString('es-UY')} por mes`,
-  nets: compareRegimes({ ...EXAMPLE_INPUT, incomeUsd }).map((result) => pesos(result.netUyu)),
+export const incomeRules: IncomeExample[] = EXAMPLE_INCOMES.map((incomeUsd, i) => ({
+  incomeRange: `${formatMoney(incomeUsd, 'USD', 'es')} por mes`,
+  nets: exampleFigures.nets[i].map(pesos),
 }));
 
 // ============================================
@@ -279,10 +292,6 @@ export const guideIntroSource: SourceLink[] = [
 
 const bullets = (lines: string[]) => lines.map((line) => `• ${line}`).join('\n');
 
-const familyExample = example(5000, {
-  family: { hasSpouse: true, childrenCount: 2, disabledChildrenCount: 0, graduationYear: 0 },
-});
-
 const fonasaSource: SourceLink = {
   label: 'BPS - Contribuciones especiales de seguridad social',
   url: 'https://www.bps.gub.uy/bps/file/24270/1/tributacion-y-recaudacion-de-contribuciones-especiales-de-seguridad-social.pdf',
@@ -316,7 +325,7 @@ export const guideSections: GuideSection[] = [
       `Unipersonal: la base es el ${notionalShare} de lo facturado sin IVA.\n\n` +
       bullets(fonasaLines) +
       `\n\nSAS sin Caja: monto fijo para el administrador, ${sasFonasaText}. Se aplica por analogía y es una estimación.\n\n` +
-      `Ejemplo: Unipersonal que factura US$ 5.000 a $${EXAMPLE_RATE}, con cónyuge y 2 hijos: FONASA ${pesos(familyExample.fonasaAmount!)}, IRPF ${pesos(familyExample.irpf)}, neto ${pesos(familyExample.netUyu)}.`,
+      `Ejemplo: Unipersonal que factura US$ 5.000 a $${EXAMPLE_RATE}, con cónyuge y 2 hijos: FONASA ${pesos(exampleFigures.family.fonasaAmount!)}, IRPF ${pesos(exampleFigures.family.irpf)}, neto ${pesos(exampleFigures.family.netUyu)}.`,
     source: [fonasaSource],
   },
   {
