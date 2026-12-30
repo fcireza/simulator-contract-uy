@@ -306,7 +306,7 @@ export const guideSections: GuideSection[] = [
     title: 'Fondo de Solidaridad',
     category: 'impuestos',
     content:
-      `A contribution paid by university graduates. It is paid from year ${SOLIDARITY_FUND.firstYear} after graduating and until completing ${SOLIDARITY_FUND.endYear - SOLIDARITY_FUND.firstYear} years of payments, if the monthly gross is over ${SOLIDARITY_FUND.minIncomeBpc} BPC (${inPesos(SOLIDARITY_FUND.minIncomeBpc)}). Income only decides whether it is paid, not how much.\n\n` +
+      `It is paid from year ${SOLIDARITY_FUND.firstYear} after graduating and until completing ${SOLIDARITY_FUND.endYear - SOLIDARITY_FUND.firstYear} years of payments, if the monthly gross is over ${SOLIDARITY_FUND.minIncomeBpc} BPC (${inPesos(SOLIDARITY_FUND.minIncomeBpc)}). Income only decides whether it is paid, not how much.\n\n` +
       `Amount a year, from year ${SOLIDARITY_FUND.firstYear} to ${SOLIDARITY_FUND.secondStageYear - 1} and from year ${SOLIDARITY_FUND.secondStageYear}:\n` +
       bullets([
         `Degrees of less than 4 years: ${SOLIDARITY_FUND.annualBpc.under4.first} and ${SOLIDARITY_FUND.annualBpc.under4.second} BPC`,

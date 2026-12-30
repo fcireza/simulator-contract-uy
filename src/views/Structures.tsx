@@ -81,7 +81,7 @@ function content(locale: Locale): Content {
         [
           'Unipersonal',
           [
-            `IRPF progresivo sobre el ${percent(NOTIONAL_INCOME_SHARE)} de lo facturado sin IVA, menos deducciones.`,
+            `IRPF progresivo sobre el ${percent(NOTIONAL_INCOME_SHARE)} de lo facturado sin IVA. Una parte de las deducciones se resta del impuesto.`,
             `Jubilación y FRL a BPS desde ${UNIPERSONAL_MIN_BFC} BFC: ${unipersonalBps} por mes.`,
             `FONASA según lo facturado y tu familia, con un mínimo de ${pesos(FONASA_MINIMUM)} si no tenés otra cobertura.`,
             'Fondo de Solidaridad, si tenés un título universitario y te corresponde.',
@@ -146,7 +146,7 @@ function content(locale: Locale): Content {
       [
         'Unipersonal',
         [
-          `IRPF, the progressive personal income tax, on ${percent(NOTIONAL_INCOME_SHARE)} of what you invoice without VAT, minus deductions.`,
+          `IRPF, the progressive personal income tax, on ${percent(NOTIONAL_INCOME_SHARE)} of what you invoice without VAT. A share of the deductions is subtracted from the tax.`,
           `Retirement and FRL contributions to BPS from ${UNIPERSONAL_MIN_BFC} BFC: ${unipersonalBps} a month.`,
           `FONASA (health) by what you invoice and your family, with a minimum of ${pesos(FONASA_MINIMUM)} if you have no other coverage.`,
           'Fondo de Solidaridad, if you have a university degree and it applies to you.',

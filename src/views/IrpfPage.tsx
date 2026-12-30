@@ -64,7 +64,7 @@ function content(locale: Locale): Content {
     return {
       title: 'IRPF para contractors IT en Uruguay',
       answer: [
-        `Lo paga quien factura como Unipersonal: una escala progresiva de ${lowest} a ${highest} sobre el ${percent(NOTIONAL_INCOME_SHARE)} de lo facturado sin IVA, menos las deducciones.`,
+        `Lo paga quien factura como Unipersonal: una escala progresiva de ${lowest} a ${highest} sobre el ${percent(NOTIONAL_INCOME_SHARE)} de lo facturado sin IVA. Una parte de las deducciones se resta del impuesto.`,
         `En una SAS esa escala no se aplica: la sociedad paga IRAE, y los dividendos que vienen de renta gravada pagan IRPF del ${percent(DIVIDEND_TAX_RATE)}.`,
       ],
       bracketsTitle: 'Con qué tramos se calcula',
@@ -112,7 +112,7 @@ function content(locale: Locale): Content {
   return {
     title: 'IRPF for IT contractors in Uruguay',
     answer: [
-      `IRPF (personal income tax) on your billing is paid by a Unipersonal (sole proprietorship): a progressive scale from ${lowest} to ${highest} on ${percent(NOTIONAL_INCOME_SHARE)} of what you invoice without VAT, minus the deductions.`,
+      `IRPF (personal income tax) on your billing is paid by a Unipersonal (sole proprietorship): a progressive scale from ${lowest} to ${highest} on ${percent(NOTIONAL_INCOME_SHARE)} of what you invoice without VAT. A share of the deductions is subtracted from the tax.`,
       `In an SAS (simplified company) that scale does not apply: the company pays IRAE, the corporate income tax, and dividends from taxed income pay IRPF of ${percent(DIVIDEND_TAX_RATE)}.`,
     ],
     bracketsTitle: 'Which brackets apply',
@@ -128,7 +128,7 @@ function content(locale: Locale): Content {
     deductions: [
       'Your personal retirement contribution and FRL, on the notional salary.',
       'The FONASA (health) you paid.',
-      'Fondo de Solidaridad, the university graduates’ fund, and its additional amount.',
+      'Fondo de Solidaridad and its additional amount.',
       `For each child, ${child} a month; with a disability, ${disabledChild}.`,
     ],
     exampleTitle: `Example: you invoice ${income} a month`,

@@ -46,9 +46,11 @@ Branch `feat/seo-topics-english`, base `main`. The tax engine and its values do 
 - [x] T1 Titles and headings. S1-S2. Inline. Commit: cc204bb
 - [x] T2 Topic pages. S3. Worker. Commit: a22539f
 - [x] T3 English site. S4. Worker. Commit: a22539f
-- [ ] T4 Docs and checks. S1-S4. Inline.
+- [x] T4 Docs and checks. S1-S4. Inline.
 
 ## Log
 
 - L1 User, 2026-12-30: "Solucioname estos puntos y mergea a main:" followed by "Lo que mejoraría en el código, por impacto:" and the four points quoted in S1-S4.
 - L2 Evidence, 2026-12-30: 492 tests passed; the ten built pages have their own lang and title, and none overflows at 320 and 390 px in the browser.
+- L3 Independent verification, 2026-12-30: S1-S4 pass, no Spanish regressions. Its two wording defects (deductions read as taken from the base; an unsourced claim about who pays Fondo de Solidaridad) are fixed.
+- L4 Native review did not start: `lens_context_budget_exceeded`, the change is larger than its budget.
