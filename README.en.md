@@ -20,14 +20,14 @@
 <p align="center"><img src="doc/images/simulador.png" alt="The simulator: a sentence to fill in with your case and a receipt with each contribution, the taxes and what you keep" width="760"></p>
 
 <p align="center">
-  <a href="https://simulator-contract-uy.vercel.app"><b>Open the simulator</b></a> · <a href="https://simulator-contract-uy.vercel.app/guia">Read the guide</a> · <a href="https://github.com/fcireza/simulator-contract-uy/issues/new?template=error.md">Report an error</a>
+  <a href="https://simulator-contract-uy.vercel.app/en"><b>Open the simulator</b></a> · <a href="https://simulator-contract-uy.vercel.app/en/guide">Read the guide</a> · <a href="https://simulator-contract-uy.vercel.app/en/unipersonal-vs-sas">Unipersonal vs SAS</a> · <a href="https://simulator-contract-uy.vercel.app/en/irpf-for-contractors">IRPF for contractors</a> · <a href="https://github.com/fcireza/simulator-contract-uy/issues/new?template=error.md">Report an error</a>
 </p>
 
-> Results are estimates and do not replace an accountant. See the [limitations](#limitations). The app, the guide and the documentation are in Spanish.
+> Results are estimates and do not replace an accountant. See the [limitations](#limitations). The site is in English and [Spanish](https://simulator-contract-uy.vercel.app); the documentation is in Spanish.
 
 ## Quick install
 
-There is nothing to install to use it: open [simulator-contract-uy.vercel.app](https://simulator-contract-uy.vercel.app). To run it on your machine you need Node.js 24 (`.nvmrc`):
+There is nothing to install to use it: open [simulator-contract-uy.vercel.app/en](https://simulator-contract-uy.vercel.app/en). To run it on your machine you need Node.js 24 (`.nvmrc`):
 
 ```sh
 git clone https://github.com/fcireza/simulator-contract-uy.git
@@ -47,7 +47,7 @@ In Spanish:
 
 ## How to use it
 
-1. **Fill in the sentence:** "Facturo US$ 3.000 por mes con una unipersonal…" (I invoice US$ 3,000 a month as a unipersonal). Tap the highlighted parts to change them. With "Quiero cobrar" (I want to take home) it works out how much you have to invoice.
+1. **Fill in the sentence:** "I invoice US$ 3,000 a month as a Unipersonal…". Tap the highlighted parts to change them. With "I want to take home" it works out how much you have to invoice.
 2. **Check your receipt:** it updates as you type, with each contribution and tax on its own line and what you keep.
 3. **Try other paths:** another regime, 20% more, one more child or an accountant, with the difference in plain sight.
 
@@ -55,7 +55,7 @@ More in the [user manual](doc/02-manual-usuario.md).
 
 ## Settings
 
-In the sentence, under **Más detalles** (More details) and in the currency bar you can change:
+In the sentence, under **More details** and in the currency bar you can change:
 
 - the **currency** amounts are shown in and the **exchange rate**, which loads by itself;
 - your **clients** and **expenses**, such as accountant and invoicing;
@@ -104,6 +104,10 @@ VITE_DONATION_URL=https://example.com/donate npm run dev
 ### Updating the yearly values
 
 BPC, BFC, CPE, rates and categories are in [`src/data/taxParameters.ts`](src/data/taxParameters.ts). Change them there together with `TAX_YEAR` and adjust the expected values in the tests. Update the guide date as well: `GUIDE_UPDATED` in [`src/seo/routes.ts`](src/seo/routes.ts) and `lastmod` in [`public/sitemap.xml`](public/sitemap.xml).
+
+### Pages and languages
+
+URLs, titles and descriptions are in [`src/seo/routes.ts`](src/seo/routes.ts), and the language comes from the URL. A new page needs its Spanish and English versions, both listed in [`public/sitemap.xml`](public/sitemap.xml). If you change a text of the guide, change it in [`guideData.ts`](src/data/guideData.ts) and in [`guideData.en.ts`](src/data/guideData.en.ts).
 
 ### Versions
 
