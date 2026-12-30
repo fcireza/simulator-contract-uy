@@ -8,7 +8,7 @@ export default defineConfig(({ isPreview }) => ({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src')
+      '@': path.resolve(import.meta.dirname, './src')
     }
   },
   // Lets a Cloudflare tunnel reach the dev server, which listens only on this machine. Use `npm run dev -- --host` for the LAN.
