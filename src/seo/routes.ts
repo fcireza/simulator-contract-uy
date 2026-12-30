@@ -4,13 +4,13 @@ export const ROUTE_PATHS = ['/', '/guia', '/acerca'] as const;
 export const AUTHOR = { name: 'Federico Cireza', url: 'https://fcireza.vercel.app' };
 /** Dates of the guide content. Update GUIDE_UPDATED and the sitemap when its texts or values change. */
 export const GUIDE_PUBLISHED = '2026-05-07';
-export const GUIDE_UPDATED = '2026-12-29';
+export const GUIDE_UPDATED = '2026-12-30';
 
 export type RoutePath = (typeof ROUTE_PATHS)[number];
 
 export const ROUTES: Record<RoutePath, { title: string; description: string }> = {
   '/': {
-    title: 'Simulador para contractors IT en Uruguay: Unipersonal vs SAS',
+    title: 'Calculadora de ingreso neto para contractors IT en Uruguay',
     description:
       'Estimá tu ingreso neto como contractor IT en Uruguay y compará Unipersonal con SAS: IRPF, BPS, FONASA e IRAE. Gratis y orientativo, a confirmar con tu contador.',
   },

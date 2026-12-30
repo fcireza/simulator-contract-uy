@@ -136,7 +136,7 @@ const categories: CategoryDef[] = [
   },
   {
     id: 'regimenes',
-    title: 'Estructuras Detalladas',
+    title: 'Unipersonal o SAS: diferencias',
     icon: <IconBuilding />,
   },
   {
@@ -156,7 +156,7 @@ const categories: CategoryDef[] = [
   },
   {
     id: 'impuestos',
-    title: 'Impuestos',
+    title: 'Cuánto IRPF, BPS y FONASA paga un contractor',
     icon: <IconChart />,
   },
   {
@@ -498,7 +498,7 @@ export default function Guide() {
     <div className="mx-auto max-w-4xl pt-6 text-muted">
       {/* Header */}
       <div className="text-center mb-10">
-        <h1 className="mb-4 font-round text-3xl font-bold text-ink sm:text-4xl">Guía del Contractor IT</h1>
+        <h1 className="mb-4 font-round text-3xl font-bold text-ink sm:text-4xl">Guía para contractors IT en Uruguay</h1>
         <p className="text-lg max-w-2xl mx-auto">
           Todo lo que necesitás saber sobre <span className="font-semibold text-key">impuestos y regímenes</span> para
           trabajar como independiente en Uruguay.

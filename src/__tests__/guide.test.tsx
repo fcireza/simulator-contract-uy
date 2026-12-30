@@ -48,6 +48,18 @@ describe('guide headings (S2)', () => {
     expect(toggles.filter((button) => button.parentElement!.tagName !== 'H3')).toEqual([]);
   });
 
+  it('names the regimes and the taxes in the section headings', async () => {
+    await openGuide();
+    const headings = main()
+      .getAllByRole('heading', { level: 2 })
+      .map((h) => h.textContent);
+
+    expect(headings).toContain('Unipersonal o SAS: diferencias');
+    expect(headings).toContain('Cuánto IRPF, BPS y FONASA paga un contractor');
+    expect(headings).not.toContain('Estructuras Detalladas');
+    expect(headings).not.toContain('Impuestos');
+  });
+
   it('never skips a heading level', async () => {
     await openGuide();
     const levels = [...document.querySelectorAll('main :is(h1,h2,h3,h4,h5,h6)')].map((h) => Number(h.tagName[1]));
@@ -103,7 +115,7 @@ describe('trust (S4)', () => {
     expect(author.getAttribute('href')).toBe(AUTHOR.url);
     const time = document.querySelector('main time')!;
     expect(time.getAttribute('datetime')).toBe(GUIDE_UPDATED);
-    expect(time.textContent).toBe('29 de diciembre de 2026');
+    expect(time.textContent).toBe('30 de diciembre de 2026');
     expect(time.closest('p')!.textContent).toContain('valores de 2026');
     expect(main().getByRole('link', { name: 'Ir al simulador' }).getAttribute('href')).toBe('/');
     expect(author.closest('[hidden]')).toBeNull();
